@@ -513,9 +513,10 @@ table.cmp .skillbar-wrap{padding-top:7px}
   -webkit-user-drag:none;pointer-events:none}
 .lb-img.loaded{opacity:1}
 /* 全身靜圖是 2048 方圖，角色置中、上下左右留透明邊；
-   依 spine stand viewport（1600×2400）對齊裁掉透明邊，角色本身完整顯示，
+   依 spine stand viewport（1778×2667、中心 y=1104）對齊裁掉透明邊，
+   角色頭到腳完整顯示並在舞台置中（舊構圖太高、頭頂會被切掉），
    靜圖與動態立繪切換時構圖一致不跳動 */
-.lb-img.framed{width:155.2%;max-width:none;left:-26.1%;top:-8.9%}
+.lb-img.framed{width:139.7%;max-width:none;left:-18.4%;top:4.6%}
 .lb-img.contain{inset:0;width:100%;height:100%;object-fit:contain}
 .lb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;
   opacity:0;transition:opacity .45s var(--ease);pointer-events:none}
@@ -596,7 +597,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-1</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-2</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情"></div>
 
@@ -2086,11 +2087,12 @@ function startLbAnim(layers, token, onBlank){
     anim.last=now;
     anim.frames++;
     var renderer=gl.renderer;
-    /* spine stand viewport 1600×2400，中心 (0,900)，與靜圖 framed 對齊 */
-    renderer.camera.viewportWidth=1600;
-    renderer.camera.viewportHeight=2400;
+    /* spine stand viewport 1778×2667，中心 (0,1104)，與靜圖 framed 對齊；
+       比原始 1600×2400／y=900 縮小一成並下移，頭到腳完整置中不切頭 */
+    renderer.camera.viewportWidth=1778;
+    renderer.camera.viewportHeight=2667;
     renderer.camera.position.x=0;
-    renderer.camera.position.y=900;
+    renderer.camera.position.y=1104;
     renderer.resize(window.spine.ResizeMode.Fit);
     var ctx=gl.context.gl;
     ctx.clearColor(0,0,0,0);
