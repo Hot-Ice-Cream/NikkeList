@@ -358,32 +358,33 @@ table.cmp .skillbar-wrap{padding-top:7px}
 .rank-badge{position:absolute;top:8px;left:8px;background:rgba(10,10,12,.86);color:var(--accent);
   font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16px;line-height:1;
   padding:4px 8px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-/* 官方式圖標欄：代碼／槍種／爆裂／企業直排疊在角色圖左側，深色半透明小底襯托；
-   有名次徽章時整欄下移避開，評價徽章在右上不打架。圖標移出資訊區後，
-   卡片下方只剩固定排數，戰力與技能列在同列卡片間對齊 */
+/* 官方式圖標欄：代碼／槍種／爆裂直排疊在角色圖左側（企業留下方資訊區），
+   徽章寬高與右上評價框（T0 約 36×23）相近、圖案等比放大置中，
+   深色半透明底襯托；有名次徽章時整欄下移避開，評價徽章在右上不打架。
+   圖標移出資訊區後，卡片下方只剩固定排數，戰力與技能列在同列卡片間對齊 */
 .portrait-icons{position:absolute;left:7px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:2}
 .portrait.has-rank .portrait-icons{top:40px}
-.p-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+.p-icon{width:38px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
   background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.30);
   box-shadow:0 2px 8px rgba(0,0,0,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-.portrait .p-icon img{width:24px;height:24px;object-fit:contain;opacity:1;filter:none}
+.portrait .p-icon img{width:31px;height:26px;object-fit:contain;opacity:1;filter:none}
 .card.notowned .portrait .p-icon img{filter:none;opacity:1}
 .card:hover .portrait .p-icon img.loaded{transform:none}
-.portrait .p-icon img.maker{width:27px;height:27px}
-.p-icon.burst{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16px;
+.p-icon.burst{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:18px;
   line-height:1;color:#fff;letter-spacing:.02em}
 @media (max-width:560px){
   .portrait-icons{left:6px;gap:4px}
   .portrait.has-rank .portrait-icons{top:38px}
-  .p-icon{width:27px;height:27px;border-radius:7px}
-  .portrait .p-icon img{width:21px;height:21px}
-  .portrait .p-icon img.maker{width:24px;height:24px}
-  .p-icon.burst{font-size:14.5px}
+  .p-icon{width:36px;height:29px;border-radius:7px}
+  .portrait .p-icon img{width:29px;height:24px}
+  .p-icon.burst{font-size:17px}
 }
-/* 部隊固定一排：logo＋名稱，過長省略不換行；沒部隊也保留同高 */
-.card-squad{display:flex;align-items:center;min-height:27px}
-.card-squad .tag{max-width:100%;min-width:0}
-.card-squad .squad-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* 企業／部隊各固定一排：圖標＋名稱，過長省略不換行；缺值也保留同高，
+   每張卡排數一致，戰力與技能列對齊 */
+.card-maker,.card-squad{display:flex;align-items:center;min-height:27px}
+.card-maker .tag,.card-squad .tag{max-width:100%;min-width:0}
+.card-maker .maker-name,.card-squad .squad-name{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .card-power{min-height:23px}
 .verdict .v .rank{font-size:13.5px;color:var(--muted);font-weight:700;margin-left:7px}
 .verdict .v.power-num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-size:26px;letter-spacing:.01em}
@@ -664,7 +665,7 @@ function weaponTag(v){
 function makerTag(v){
   if(!v) return "";
   return '<span class="tag'+(SHEET_COLORS[v]?" sheet":"")+'"'+sheetStyle(v)+'>'+
-    iconImg(MAKER_ICONS[v],"maker-icon")+esc(v)+'</span>';
+    iconImg(MAKER_ICONS[v],"maker-icon")+'<span class="maker-name">'+esc(v)+'</span></span>';
 }
 /* 部隊 logo（中文部隊名 → 去背圖）：英文對照依角色所屬部隊核對，
    如反擊部隊=Counters、特種部隊=Absolute、墨堤斯部隊=Matis、生命補藥部隊=Nepenthe(Life Tonic) */
@@ -951,8 +952,9 @@ function burstTag(b){
   if(!b) return "";
   return '<span class="tag'+(SHEET_COLORS[b]?" sheet":"")+'"'+sheetStyle(b)+'>'+esc(burstLabel(b))+'</span>';
 }
-/* 圖鑑卡片圖標欄（官方式）：代碼、槍種、爆裂階段、企業直排疊在角色圖左側，
-   hover 顯示名稱；爆裂字色照表格色票的底色（深底上看得清楚） */
+/* 圖鑑卡片圖標欄（官方式）：代碼、槍種、爆裂階段直排疊在角色圖左側，
+   hover 顯示名稱；爆裂字色照表格色票的底色（深底上看得清楚）。
+   企業不進圖標欄，留在下方資訊區（cardMakerHtml） */
 var BURST_SHORT = {"Ｉ":"I","ＩＩ":"II","ＩＩＩ":"III","Ʌ":"Λ","I":"I","II":"II","III":"III"};
 function pIconImg(url, cls){
   return url ? '<img class="p-icon-img'+(cls?" "+cls:"")+'" src="'+esc(url)+'" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">' : "";
@@ -965,8 +967,13 @@ function cardIconsHtml(c){
     var col = SHEET_COLORS[c.burst] ? SHEET_COLORS[c.burst][0] : "#ffffff";
     items.push('<span class="p-icon burst" title="爆裂 '+esc(BURST_SHORT[c.burst]||c.burst)+'" style="color:'+col+'">'+esc(BURST_SHORT[c.burst]||c.burst)+'</span>');
   }
-  if(c.maker) items.push('<span class="p-icon" title="企業：'+esc(c.maker)+'">'+pIconImg(MAKER_ICONS[c.maker],"maker")+'</span>');
   return items.length ? '<span class="portrait-icons" aria-hidden="true">'+items.join("")+'</span>' : "";
+}
+/* 卡片企業列：固定一排，企業標籤（圖標＋名稱、原本企業色）過長省略；
+   沒企業保留同高空列 */
+function cardMakerHtml(c){
+  if(!c.maker) return '<div class="card-maker" aria-hidden="true"></div>';
+  return '<div class="card-maker" title="企業：'+esc(c.maker)+'">'+makerTag(c.maker)+'</div>';
 }
 /* 卡片部隊列：固定一排，logo＋名稱過長省略；沒部隊保留同高空列 */
 function cardSquadHtml(c){
@@ -1127,6 +1134,7 @@ function renderGrid(animate){
       '<div class="card-body">' +
         '<div class="card-name" title="'+esc(c.name)+'">'+esc(c.name)+'</div>' +
         '<div class="card-sub">'+esc(sub||" ")+'</div>' +
+        cardMakerHtml(c) +
         cardSquadHtml(c) +
         '<div class="card-power"><span class="k">戰力</span><span class="v'+
           (c.mine.power==null?" none":"")+'">'+fmtPower(c.mine.power)+'</span></div>' +
