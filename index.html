@@ -121,7 +121,7 @@ a{color:var(--info)}
 .card-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
 /* 名稱固定一排：名稱過長省略、後面的極限突破標籤不縮小，
    與下方每一列高度固定，讓同列卡片的戰力／技能列對齊 */
-.card-name{display:flex;align-items:center;gap:5px;min-height:21px;
+.card-name{display:flex;align-items:center;gap:5px;min-height:24px;
   font-weight:900;font-size:15px;line-height:1.3}
 .card-name .nm{flex:0 1 auto;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* 極限突破放在名稱後，未取得用灰標籤；其餘照 Shifty Pad 官方四角星圖標：
@@ -130,9 +130,10 @@ a{color:var(--info)}
    圖標以 SVG 向量依官方形狀重繪（assets/core-star.svg、core-star-gray.svg、
    core-badge.svg）：四角星金色漸層＋深色描邊、灰星、紫色星形徽章＋黑圈，
    左右上下完全對稱、無白邊（遊戲截圖有斜視視角，不直接裁圖），
-   數字依核心數疊上；比例照原圖：徽章高約金星的 1.9 倍、星與星間距約一顆星寬 */
+   數字依核心數疊上；比例照原圖：徽章高約金星的 1.9 倍，星與星（及星與徽章）
+   間距約星寬的四分之一、排列緊湊 */
 .bt-tag{flex:none;font-size:11px;line-height:1.5;padding:1px 5px;letter-spacing:-.06em}
-.bt-core{--bt-star:9px;--bt-badge:17px;--bt-gap:9px;--bt-num:9.5px;
+.bt-core{--bt-star:12px;--bt-badge:23px;--bt-gap:3px;--bt-num:13px;
   display:inline-flex;align-items:center;gap:calc(var(--bt-gap)*.9);flex:none;vertical-align:middle}
 .bt-stars{display:inline-flex;align-items:center;gap:var(--bt-gap)}
 .bt-stars img{width:var(--bt-star);height:var(--bt-star);display:block}
@@ -147,8 +148,8 @@ a{color:var(--info)}
 .detail-name-row h1{margin:0}
 .detail-name .en{margin-top:4px}
 .detail-name-row .bt-tag{font-size:13px;padding:2px 9px}
-.detail-name-row .bt-core{--bt-star:15px;--bt-badge:29px;--bt-gap:14px;--bt-num:16px}
-.verdict .v .bt-core,.kv .v .bt-core{--bt-star:12.5px;--bt-badge:24px;--bt-gap:12px;--bt-num:13.5px}
+.detail-name-row .bt-core{--bt-star:16px;--bt-badge:31px;--bt-gap:4px;--bt-num:17px}
+.verdict .v .bt-core,.kv .v .bt-core{--bt-star:13.5px;--bt-badge:26px;--bt-gap:3.5px;--bt-num:14.5px}
 .card-sub{font-size:12px;color:var(--muted);min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{display:flex;gap:5px;flex-wrap:wrap}
 .tag{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;
@@ -674,7 +675,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-8</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-9</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
