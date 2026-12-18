@@ -355,11 +355,13 @@ table.cmp .skillbar-wrap{padding-top:7px}
   line-height:1;letter-spacing:.01em}
 .card-power .v.none{color:var(--muted);font-size:16px}
 .card.notowned .card-power{opacity:.6}
-/* 官方式圖標欄：代碼／槍種／爆裂／企業四個直排疊在角色圖左側、貼近左緣，
-   官方圖標無框直接疊圖、只加深色描邊投影，佔位與右上評價框（T0 約 36×23）相近；
-   四個一欄略縮間距與尺寸，避免遮臉太多或超出圖底，評價徽章在右上不打架。
+/* 官方式圖標欄：代碼／槍種／爆裂三個直排疊在角色圖左側、貼近左緣，
+   企業圖標改放角色圖右側、評價徽章下方（固定 top 對齊，沒評價徽章也不跳位），
+   不與右上評價徽章、右下未取得徽章重疊。
+   官方圖標無框直接疊圖、只加深色描邊投影，佔位與右上評價框（T0 約 36×23）相近。
    圖標移出資訊區後，卡片下方只剩固定排數，戰力與技能列在同列卡片間對齊 */
 .portrait-icons{position:absolute;left:2px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.portrait-maker{position:absolute;right:2px;top:36px;z-index:2}
 .p-icon{width:36px;height:28px;display:flex;align-items:center;justify-content:center}
 .portrait .p-icon img{width:29px;height:24px;object-fit:contain;opacity:1;
   filter:drop-shadow(1px 0 0 rgba(0,0,0,.5)) drop-shadow(-1px 0 0 rgba(0,0,0,.5))
@@ -383,6 +385,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
 .p-icon.burst.bl{color:#e0112b}
 @media (max-width:560px){
   .portrait-icons{left:1px;gap:3px}
+  .portrait-maker{right:1px}
   .p-icon{width:34px;height:27px}
   .portrait .p-icon img{width:27px;height:22px}
   .p-icon.burst{font-size:20px}
@@ -961,9 +964,10 @@ function burstTag(b){
   if(!b) return "";
   return '<span class="tag'+(SHEET_COLORS[b]?" sheet":"")+'"'+sheetStyle(b)+'>'+esc(burstLabel(b))+'</span>';
 }
-/* 圖鑑卡片圖標欄（官方式）：代碼、槍種、爆裂階段、企業直排疊在角色圖左側，
-   無框、hover 顯示名稱；爆裂用官方六角圖標（查無圖才退回階段色文字）。
-   企業圖標也進圖標欄，下方資訊區的企業標籤（圖標＋名稱）保留不變 */
+/* 圖鑑卡片圖標（官方式）：代碼、槍種、爆裂階段直排疊在角色圖左側，
+   企業圖標放角色圖右側、評價徽章下方；無框、hover 顯示名稱；
+   爆裂用官方六角圖標（查無圖才退回階段色文字）。
+   下方資訊區的企業標籤（圖標＋名稱）保留不變 */
 var BURST_SHORT = {"Ｉ":"I","ＩＩ":"II","ＩＩＩ":"III","Ʌ":"Λ","I":"I","II":"II","III":"III"};
 var BURST_CLS = {"I":"b1","II":"b2","III":"b3","Λ":"bl"};
 /* 爆裂官方六角圖標（國際版 Fandom Burst_I/II/III/All_icon，下載存本地；All＝Λ） */
@@ -984,10 +988,10 @@ function cardIconsHtml(c){
       items.push('<span class="p-icon burst '+(BURST_CLS[bs]||"b3")+'" title="爆裂 '+esc(bs)+'">'+esc(bs)+'</span>');
     }
   }
-  if(c.maker && MAKER_ICONS[c.maker]){
-    items.push('<span class="p-icon" title="企業：'+esc(c.maker)+'">'+pIconImg(MAKER_ICONS[c.maker])+'</span>');
-  }
-  return items.length ? '<span class="portrait-icons" aria-hidden="true">'+items.join("")+'</span>' : "";
+  var maker = (c.maker && MAKER_ICONS[c.maker])
+    ? '<span class="portrait-maker" aria-hidden="true"><span class="p-icon" title="企業：'+esc(c.maker)+'">'+pIconImg(MAKER_ICONS[c.maker])+'</span></span>'
+    : "";
+  return (items.length ? '<span class="portrait-icons" aria-hidden="true">'+items.join("")+'</span>' : "") + maker;
 }
 /* 卡片企業列：固定一排，企業標籤（圖標＋名稱、原本企業色）過長省略；
    沒企業保留同高空列 */
