@@ -186,7 +186,7 @@ a{color:var(--info)}
 .sheet-chip{display:inline-block;padding:1px 9px;border-radius:5px;font-weight:700;
   line-height:1.55;vertical-align:baseline;white-space:nowrap}
 .verdict .v .sheet-chip,.kv .v .sheet-chip{font-size:17px}
-table.cmp .sheet-chip{font-size:14px}
+table.cmp .sheet-chip{font-size:16px;padding:3px 12px}
 .part .eq .sheet-chip{font-size:13.5px;padding:0 8px}
 .chip.sheet{border-color:transparent;color:#17191c}
 .chip.sheet[aria-pressed="true"]{background:inherit;color:#17191c;border-color:#17191c;
@@ -279,12 +279,29 @@ table.cmp .sheet-chip{font-size:14px}
 .verdict{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;flex:1 1 150px}
 .verdict .k{font-size:12.5px;color:var(--muted);font-weight:700}
 .verdict .v{font-size:19px;font-weight:900;margin-top:2px}
-table.cmp{width:100%;border-collapse:collapse;font-size:15px}
-table.cmp th,table.cmp td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-table.cmp th{font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+/* 比較表收進置中的固定欄寬，桌面寬版面不再把四欄拉散；
+   標題與說明跟表格同寬對齊，內容字級與列高一起放大填滿 */
+.cmp-panel{padding:22px 24px}
+.cmp-panel h2{font-size:21px;max-width:1060px;margin:0 auto 14px}
+.cmp-panel .legend{max-width:1060px;margin:14px auto 0;font-size:13.5px;line-height:1.75}
+table.cmp{width:100%;max-width:1060px;margin:0 auto;border-collapse:collapse;
+  font-size:16.5px;line-height:1.5;table-layout:fixed}
+table.cmp th:nth-child(1){width:17%}
+table.cmp th:nth-child(2){width:30%}
+table.cmp th:nth-child(3){width:34%}
+table.cmp th:nth-child(4){width:19%}
+table.cmp th,table.cmp td{padding:15px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.cmp th{font-size:14px;color:var(--muted);letter-spacing:.04em;padding-top:10px;padding-bottom:10px}
+table.cmp th:last-child,table.cmp td:last-child{text-align:right}
 table.cmp tr:last-child td{border-bottom:none}
-table.cmp .item{font-weight:900;white-space:nowrap}
-table.cmp .num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-size:19px;font-weight:600;white-space:nowrap}
+table.cmp td{transition:background-color .18s var(--ease)}
+@media (hover:hover){table.cmp tbody tr:hover td{background:var(--panel2)}}
+table.cmp .item{font-size:17.5px;font-weight:900;white-space:nowrap}
+table.cmp .num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-size:25px;font-weight:600;white-space:nowrap}
+table.cmp .pill{font-size:13.5px;padding:4px 12px}
+table.cmp .split-pills{align-items:flex-end}
+table.cmp .split-lines{gap:8px}
+table.cmp .split-lines .row .group-tag{font-size:12.5px;padding:2px 9px}
 .legend{color:var(--muted);font-size:13px;line-height:1.7;margin:12px 2px 0}
 
 /* equip / lines */
@@ -412,9 +429,9 @@ footer{color:var(--muted);font-size:13px;line-height:1.8;padding:8px 2px 0}
 .skillbar-caption b{color:var(--ink);font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-size:20px}
 @keyframes seg-in{from{opacity:0;transform:skewX(-14deg) scaleY(.3)}to{opacity:1;transform:skewX(-14deg) scaleY(1)}}
 .detail-body .skillbar .seg{animation:seg-in .34s var(--ease) both;animation-delay:calc(var(--s,0)*36ms)}
-table.cmp .skillbar{width:118px;margin-top:6px}
-table.cmp .skillbar .seg{height:10px}
-table.cmp .skillbar-wrap{padding-top:7px}
+table.cmp .skillbar{width:min(300px,100%);margin-top:8px;gap:4px}
+table.cmp .skillbar .seg{height:16px}
+table.cmp .skillbar-wrap{padding-top:8px}
 /* mini bars on cards：進度條吃滿標籤與 Lv 之間的剩餘寬度（wrap 要 flex:1，
    否則格子 flex-basis 0 會讓條縮成一小截），格子加高、間距拉開更明顯；
    Lv 固定寬不被擠掉，卡片變窄時只縮條 */
@@ -526,8 +543,29 @@ table.cmp .skillbar-wrap{padding-top:7px}
 .verdict .v-lines .sub-line{color:var(--muted);font-size:14.5px}
 .line-verdicts{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 4px}
 
+/* 窄版面放開固定欄寬回到自動分配，字級逐級收小，手機不溢出 */
+@media (max-width:760px){
+  .cmp-panel{padding:16px}
+  .cmp-panel h2{font-size:18px}
+  table.cmp{max-width:none;table-layout:auto;font-size:15px}
+  table.cmp th,table.cmp td{padding:11px 7px}
+  table.cmp th{font-size:12.5px;padding-top:8px;padding-bottom:8px}
+  table.cmp .item{font-size:15.5px}
+  table.cmp .num{font-size:21px}
+  table.cmp .sheet-chip{font-size:14.5px;padding:2px 9px}
+  table.cmp .pill{font-size:12.5px;padding:3px 9px}
+  table.cmp .skillbar{width:130px;gap:3px}
+  table.cmp .skillbar .seg{height:12px}
+}
 @media (max-width:560px){
+  table.cmp{font-size:14px}
+  table.cmp th,table.cmp td{padding:9px 5px}
+  table.cmp .item{font-size:14.5px}
+  table.cmp .num{font-size:19px}
+  table.cmp .sheet-chip{font-size:13.5px;padding:1px 8px}
+  table.cmp .pill{font-size:12px;padding:2px 8px}
   table.cmp .skillbar{width:82px}
+  table.cmp .skillbar .seg{height:10px}
   .card-skill .lb{width:23px}
 }
 /* 手機版詳情頁頂部：上方留 72px 給固定位置的返回鈕（與全身模式同位置），
@@ -684,7 +722,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-10</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-11</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -1704,7 +1742,7 @@ function overviewHtml(ch){
         : '<div class="v">'+esc(lv.label)+'</div>') + '</div>' +
       '<div class="verdict"><div class="k">極限突破</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
     '</div>' +
-    '<div class="panel"><h2>推薦 vs 我的練度</h2>' +
+    '<div class="panel cmp-panel"><h2>推薦 vs 我的練度</h2>' +
     '<table class="cmp"><thead><tr><th>項目</th><th>LimoBot 推薦</th><th>我的</th><th>差距</th></tr></thead>' +
     '<tbody>'+rows+'</tbody></table>' +
     '<p class="legend">技能進度條滿格為 Lv.10：實心格是目前等級，斜紋格是離推薦還差的級數，▼ 標出推薦位置（綠色代表已達推薦）；「7+」表示至少 7 級。裝備推薦 Lv.0 表示改造後不升級，X 表示不要求裝備等級。詞條分主、副兩列顯示：主詞條優先洗滿，副詞條有就好；推薦條數空白以 4 條計，0 為不要求。爆率與爆傷同為副詞條時合併為雙爆，不計入差距，未達成不提示，達成時顯示「有達成」。</p></div>';
