@@ -16,6 +16,8 @@
   --good:#177245; --good-bg:#e2f2e7; --bad:#b3261e; --bad-bg:#fbe7e5;
   --warn:#8a5a00; --warn-bg:#fdf0d3; --info:#175a9e; --info-bg:#e3eef9;
   --shadow:0 10px 28px rgba(20,24,30,.14);
+  /* 全站同一版面基準：圖鑑、詳情頁、全身模式共用欄寬，切頁不跳比例 */
+  --page-max:1280px;
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -27,19 +29,20 @@
   }
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+/* scrollbar-gutter 固定保留捲軸寬，圖鑑／詳情／全身切換時版面不橫移 */
+html{scroll-behavior:smooth;scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--info)}
-.wrap{max-width:1280px;margin:0 auto;padding:0 14px 48px}
+.wrap{max-width:var(--page-max);margin:0 auto;padding:0 14px 48px}
 
 /* ---------- header strip ---------- */
 .topbar{position:sticky;top:0;z-index:30;background:var(--dark);color:#f2f3f5;
   border-bottom:4px solid var(--accent)}
-.topbar-in{max-width:1280px;margin:0 auto;padding:10px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.topbar-in{max-width:var(--page-max);margin:0 auto;padding:10px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .stats{display:flex;gap:18px;flex-wrap:wrap}
 .stat b{font-family:"Barlow Condensed",sans-serif;font-size:26px;line-height:1;color:var(--accent);margin-right:5px}
 .stat span{font-size:13px;color:#c8ccd2}
@@ -168,15 +171,57 @@ table.cmp .sheet-chip{font-size:14px}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;font-size:15px}
 
 /* ---------- detail overlay ---------- */
-.overlay{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;
+.overlay{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overflow-x:hidden;
+  scrollbar-gutter:stable;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .overlay[hidden]{display:none}
+/* 詳情內容包一層 .detail-page，左右切換時整頁滑動；滑出的舊頁是
+   .detail-ghost 複本（絕對定位疊在新頁下層），動畫結束就移除 */
+.detail-page{position:relative;z-index:2;min-height:100%;background:var(--bg)}
+.detail-page.slide-shadow-next{box-shadow:-16px 0 36px rgba(10,12,15,.32)}
+.detail-page.slide-shadow-prev{box-shadow:16px 0 36px rgba(10,12,15,.32)}
+.detail-ghost{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none}
+/* 左右切換鈕：固定在詳情頁兩側垂直置中，半透明不擋內容；
+   寬螢幕時貼在內容欄（--page-max）外側，窄螢幕貼邊 */
+.detail-nav{position:fixed;top:50%;margin-top:-28px;z-index:5;
+  width:44px;height:56px;min-height:44px;padding:0;border-radius:999px;
+  border:1px solid rgba(255,255,255,.28);background:rgba(23,25,28,.55);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  color:#f2f3f5;font-size:30px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background-color .2s var(--ease),color .2s var(--ease),
+    opacity .3s var(--ease),transform .16s var(--ease)}
+.detail-nav.prev{left:max(10px,env(safe-area-inset-left,0px),calc(50% - 698px))}
+.detail-nav.next{right:max(10px,env(safe-area-inset-right,0px),calc(50% - 698px))}
+@media (hover:hover){
+  .detail-nav:hover:not(:disabled){background:var(--accent);color:var(--accent-ink)}
+}
+.detail-nav:active:not(:disabled){transform:scale(.93)}
+.detail-nav:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.detail-nav:disabled{opacity:.32;cursor:default}
+/* 全身模式時切換鈕與詳情返回鈕一起退場（全身返回鈕在同位置淡入） */
+.overlay.stand-mode .detail-nav,.overlay.stand-mode .back{opacity:0;pointer-events:none}
+@media (max-width:560px){
+  .detail-nav{width:38px;height:52px;margin-top:-26px;font-size:26px}
+  .detail-nav.prev{left:max(6px,env(safe-area-inset-left,0px))}
+  .detail-nav.next{right:max(6px,env(safe-area-inset-right,0px))}
+}
 .detail-head{background:var(--dark);color:#f2f3f5;border-bottom:4px solid var(--accent)}
-.detail-head-in{max-width:1080px;margin:0 auto;padding:14px;display:flex;gap:16px;align-items:flex-start}
-.back{flex:none;background:transparent;border:1px solid #4a5058;color:#f2f3f5;border-radius:8px;
-  width:44px;height:44px;min-height:44px;padding:0;font-size:20px;line-height:1;
-  display:inline-flex;align-items:center;justify-content:center}
-.back:hover{border-color:var(--accent);color:var(--accent)}
+/* 左側留 76px 給固定位置的返回鈕（寬螢幕時返回鈕貼齊內容欄左緣） */
+.detail-head-in{max-width:var(--page-max);margin:0 auto;padding:14px 14px 14px 76px;
+  display:flex;gap:16px;align-items:flex-start}
+/* 返回鈕與全身模式 .lb-close 同位置、同大小、同樣式，固定在左上，
+   切換模式時原地淡入淡出、不跳位；捲動詳情時也一直都在 */
+.back{position:fixed;z-index:5;
+  top:max(12px,env(safe-area-inset-top,0px));
+  left:max(14px,env(safe-area-inset-left,0px),calc(50% - 626px));
+  width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;cursor:pointer;
+  border:1px solid #4a5058;background:rgba(23,25,28,.72);color:#f2f3f5;
+  font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+@media (hover:hover){
+  .back:hover{border-color:var(--accent);color:var(--accent)}
+}
+.back:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .detail-portrait{width:104px;flex:none;border-radius:10px;overflow:hidden;position:relative;aspect-ratio:231/268;background:#22262c}
 .detail-portrait img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
 .detail-portrait .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -187,7 +232,7 @@ table.cmp .sheet-chip{font-size:14px}
 .detail-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .detail-tags .tag{background:#22262c;border-color:#3a4048;color:#e8eaed}
 .detail-tags .tag.sheet{border-color:transparent}
-.detail-body{max-width:1080px;margin:0 auto;padding:16px 14px 56px}
+.detail-body{max-width:var(--page-max);margin:0 auto;padding:16px 14px 56px}
 .tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
 .tab{min-height:44px;padding:8px 18px;border-radius:10px;border:1.5px solid var(--line);
   background:var(--panel);font-weight:900;font-size:15px}
@@ -247,8 +292,6 @@ footer{color:var(--muted);font-size:13px;line-height:1.8;padding:8px 2px 0}
   .grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
   .detail-portrait{width:78px}
   .detail-title h1{font-size:21px}
-  .detail-head-in{gap:11px;padding:12px}
-  .back{padding:8px 10px}
   table.cmp{font-size:14px}
   table.cmp th,table.cmp td{padding:9px 5px}
   .stat b{font-size:22px}
@@ -258,7 +301,8 @@ footer{color:var(--muted);font-size:13px;line-height:1.8;padding:8px 2px 0}
 :root{--ease:cubic-bezier(.22,.9,.28,1)}
 .chip,.tab,.back,.sync button,.resultline button{
   transition:background-color .22s var(--ease),color .22s var(--ease),
-  border-color .22s var(--ease),transform .16s var(--ease),box-shadow .22s var(--ease)}
+  border-color .22s var(--ease),transform .16s var(--ease),box-shadow .22s var(--ease),
+  opacity .3s var(--ease)}
 .chip:hover,.tab:hover{transform:translateY(-1px)}
 .chip:active,.tab:active,.back:active,.sync button:active{transform:scale(.96)}
 .selects select,.search input{transition:border-color .22s var(--ease),box-shadow .22s var(--ease)}
@@ -448,19 +492,18 @@ table.cmp .skillbar-wrap{padding-top:7px}
   table.cmp .skillbar{width:82px}
   .card-skill .lb{width:23px}
 }
-/* 手機版詳情頁頂部：返回箭頭獨占一列，頭像與名稱同一列，
-   標籤移到下方整寬排列，不被返回鈕和頭像夾住 */
+/* 手機版詳情頁頂部：上方留 72px 給固定位置的返回鈕（與全身模式同位置），
+   頭像與名稱同一列，標籤移到下方整寬排列 */
 @media (max-width:560px){
   .detail-head-in{display:grid;grid-template-columns:76px minmax(0,1fr);
-    column-gap:14px;row-gap:0;padding:12px 14px 16px;align-items:start}
-  .back{grid-column:1/-1;grid-row:1;justify-self:start;
-    width:40px;height:40px;min-height:40px;padding:0;margin-bottom:12px;font-size:19px}
-  .detail-portrait{grid-column:1;grid-row:2;width:76px}
+    column-gap:14px;row-gap:0;align-items:start;
+    padding:calc(max(12px,env(safe-area-inset-top,0px)) + 60px) 14px 16px}
+  .detail-portrait{grid-column:1;grid-row:1;width:76px}
   .detail-title{display:contents}
-  .detail-name{grid-column:2;grid-row:2;min-width:0;align-self:center}
+  .detail-name{grid-column:2;grid-row:1;min-width:0;align-self:center}
   .detail-title h1{margin:0 0 4px;font-size:23px}
   .detail-title .en{font-size:13.5px;line-height:1.45}
-  .detail-tags{grid-column:1/-1;grid-row:3;margin-top:14px;gap:7px}
+  .detail-tags{grid-column:1/-1;grid-row:2;margin-top:14px;gap:7px}
   .detail-tags .tag{font-size:12.5px;padding:4px 9px}
   .detail-tags .tag-icon.squad-icon{height:20px;max-width:68px}
   .overlay.just-opened .detail-name{animation:rise-in .45s var(--ease) .06s both}
@@ -500,15 +543,15 @@ table.cmp .skillbar-wrap{padding-top:7px}
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .lightbox[hidden]{display:none}
 .lightbox.open{opacity:1}
+/* 舞台寬度以容器 100% 為準（不用 100vw，避免把捲軸寬算進去跟其他頁對不齊），
+   高度由 aspect-ratio 推導，與詳情頁共用同一版面基準 */
 .lb-stage{position:relative;overflow:hidden;flex:none;
-  width:min(100vw,calc((100dvh - 24px)*2/3));
-  height:min(calc(100dvh - 24px),150vw);aspect-ratio:2/3;
+  width:min(100%,calc((100dvh - 24px)*2/3));aspect-ratio:2/3;
   opacity:0;transform:translateY(3.5dvh) scale(.965);
   transition:opacity .5s var(--ease),transform .62s var(--ease)}
 .lightbox.open .lb-stage{opacity:1;transform:none}
 .lightbox.has-switch .lb-stage{
-  width:min(100vw,calc((100dvh - 168px)*2/3));
-  height:min(calc(100dvh - 168px),150vw)}
+  width:min(100%,calc((100dvh - 168px)*2/3))}
 .lb-img{position:absolute;opacity:0;transition:opacity .35s var(--ease);
   -webkit-user-drag:none;pointer-events:none}
 .lb-img.loaded{opacity:1}
@@ -525,15 +568,21 @@ table.cmp .skillbar-wrap{padding-top:7px}
 .lb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:96px;font-weight:900;color:#8a929c}
 .lb-ph[hidden]{display:none}
-.lb-close{position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:14px;z-index:5;
+/* 與詳情頁 .back 同位置、同大小、同樣式；只淡入不位移，切換模式不跳位 */
+.lb-close{position:absolute;z-index:5;
+  top:max(12px,env(safe-area-inset-top,0px));
+  left:max(14px,env(safe-area-inset-left,0px),calc(50% - 626px));
   width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;cursor:pointer;
   border:1px solid #4a5058;background:rgba(23,25,28,.72);color:#f2f3f5;
   font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
-  opacity:0;transform:translateY(-10px);transition:opacity .4s var(--ease) .08s,transform .4s var(--ease) .08s,border-color .2s,color .2s}
-.lightbox.open .lb-close{opacity:1;transform:none}
-.lb-close:hover{border-color:var(--accent);color:var(--accent)}
+  opacity:0;transition:opacity .35s var(--ease),border-color .2s,color .2s}
+.lightbox.open .lb-close{opacity:1}
+@media (hover:hover){
+  .lb-close:hover{border-color:var(--accent);color:var(--accent)}
+}
 .lb-close:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.lb-bottom{width:100%;flex:none;display:flex;flex-direction:column;align-items:center;
+.lb-bottom{width:100%;max-width:var(--page-max);flex:none;
+  display:flex;flex-direction:column;align-items:center;
   padding:8px 0 max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   opacity:0;transform:translateY(26px);
   transition:opacity .45s var(--ease) .06s,transform .55s var(--ease) .06s}
@@ -597,9 +646,14 @@ table.cmp .skillbar-wrap{padding-top:7px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-3</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-4</div>
 
-<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情"></div>
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
+  <div class="detail-page" id="detailPage"></div>
+  <button type="button" class="back" id="backBtn" aria-label="返回圖鑑" title="返回圖鑑">←</button>
+  <button type="button" class="detail-nav prev" id="detailPrev" aria-label="上一位角色" title="上一位角色">‹</button>
+  <button type="button" class="detail-nav next" id="detailNext" aria-label="下一位角色" title="下一位角色">›</button>
+</div>
 
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="全身照">
   <div class="lb-stage" id="lbStage">
@@ -1705,9 +1759,8 @@ function renderDetail(){
     ch.mine.power!=null ? '<span class="tag power-tag">戰力 '+fmtPower(ch.mine.power)+'</span>' : "",
     ownedTag
   ].join("");
-  document.getElementById("overlay").innerHTML =
+  document.getElementById("detailPage").innerHTML =
     '<div class="detail-head"><div class="detail-head-in">' +
-      '<button type="button" class="back" id="backBtn" aria-label="返回圖鑑" title="返回圖鑑">←</button>' +
       portraitHtml(ch,"detail-portrait") +
       '<div class="detail-title"><div class="detail-name"><h1>'+esc(ch.name)+'</h1>' +
       '<div class="en">'+esc([ch.nick,ch.en].filter(Boolean).join(" · "))+'</div></div>' +
@@ -1718,11 +1771,11 @@ function renderDetail(){
         return '<button type="button" class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(state.tab===t[0])+'">'+t[1]+'</button>';
       }).join("") + '</div><div class="tab-body">' + body + '</div>' +
     '</div>';
-  document.getElementById("backBtn").addEventListener("click", closeDetail);
   document.getElementById("detailPortrait").addEventListener("click", function(){
     openLightbox(ch);
   });
-  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(btn){
+  Array.prototype.forEach.call(
+    document.getElementById("detailPage").querySelectorAll(".tab"), function(btn){
     btn.addEventListener("click", function(){
       if(state.tab === btn.getAttribute("data-tab")) return;
       document.getElementById("overlay").classList.remove("just-opened");
@@ -1733,6 +1786,7 @@ function renderDetail(){
       ov.scrollTop = Math.min(st, 260);
     });
   });
+  updateDetailNav();
 }
 var closeTimer = null;
 function openDetail(name, tab){
@@ -1753,6 +1807,7 @@ function openDetail(name, tab){
   document.getElementById("backBtn").focus({preventScroll:true});
 }
 function closeDetail(){
+  cancelDetailSlide();
   closeLightbox(true);
   var ov = document.getElementById("overlay");
   if(ov.hidden || ov.classList.contains("closing")) return;
@@ -1767,15 +1822,133 @@ function closeDetail(){
     ov.hidden = true; ov.classList.remove("closing"); closeTimer = null;
   }, 220);
 }
+/* ---------------- 詳情頁左右切換（上一位／下一位） ----------------
+   順序依目前圖鑑的篩選＋排序；目前角色不在篩選結果裡（例如深連結
+   進來後資料更新）時，退回預設排序（戰力高→低、無戰力排最後）。
+   到第一位／最後一位時該方向按鈕停用，不循環。切換保留分頁籤，
+   新頁從按的方向滑入、舊頁滑出（reduced-motion 時直接換頁）。 */
+function detailNeighbors(){
+  var list = filtered(), idx = -1, i;
+  for(i=0;i<list.length;i++) if(list[i].name===state.current.name){ idx=i; break; }
+  if(idx<0){
+    list = state.chars.slice().sort(function(a,b){
+      var pa=a.mine.power, pb=b.mine.power;
+      if(pa==null && pb==null) return a.idx-b.idx;
+      if(pa==null) return 1;
+      if(pb==null) return -1;
+      return (pb-pa) || (a.idx-b.idx);
+    });
+    for(i=0;i<list.length;i++) if(list[i].name===state.current.name){ idx=i; break; }
+  }
+  return {
+    prev: idx>0 ? list[idx-1] : null,
+    next: (idx>=0 && idx<list.length-1) ? list[idx+1] : null
+  };
+}
+function updateDetailNav(){
+  if(!state.current) return;
+  var nb = detailNeighbors();
+  var prevBtn = document.getElementById("detailPrev");
+  var nextBtn = document.getElementById("detailNext");
+  prevBtn.disabled = !nb.prev;
+  nextBtn.disabled = !nb.next;
+  var prevLabel = nb.prev ? "上一位角色：" + nb.prev.name : "上一位角色（已是第一位）";
+  var nextLabel = nb.next ? "下一位角色：" + nb.next.name : "下一位角色（已是最後一位）";
+  prevBtn.setAttribute("aria-label", prevLabel); prevBtn.title = prevLabel;
+  nextBtn.setAttribute("aria-label", nextLabel); nextBtn.title = nextLabel;
+  /* 按到盡頭時焦點不要掉到 body，移到另一側按鈕 */
+  if(document.activeElement===prevBtn && prevBtn.disabled && !nextBtn.disabled)
+    nextBtn.focus({preventScroll:true});
+  else if(document.activeElement===nextBtn && nextBtn.disabled && !prevBtn.disabled)
+    prevBtn.focus({preventScroll:true});
+}
+var slideToken = 0, slideAnims = [], slideGhost = null;
+function cancelDetailSlide(){
+  slideToken++;
+  slideAnims.forEach(function(a){ a.cancel(); });
+  slideAnims = [];
+  if(slideGhost){ slideGhost.remove(); slideGhost = null; }
+  var page = document.getElementById("detailPage");
+  if(page) page.classList.remove("slide-shadow-next","slide-shadow-prev");
+}
+function switchDetail(dir){
+  if(!state.current) return;
+  if(!document.getElementById("lightbox").hidden) return;
+  var nb = detailNeighbors();
+  var target = dir>0 ? nb.next : nb.prev;
+  if(!target) return;
+  cancelDetailSlide();
+  var ov = document.getElementById("overlay");
+  var page = document.getElementById("detailPage");
+  var st = ov.scrollTop;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var ghost = null;
+  if(!reduce && page.animate){
+    ghost = page.cloneNode(true);
+    ghost.removeAttribute("id");
+    ghost.classList.add("detail-ghost");
+    ghost.setAttribute("aria-hidden","true");
+    ghost.inert = true;
+    Array.prototype.forEach.call(ghost.querySelectorAll("[id]"), function(el){
+      el.removeAttribute("id");
+    });
+    ov.insertBefore(ghost, page);
+    slideGhost = ghost;
+  }
+  state.current = target;   /* 分頁籤 state.tab 不動，保留目前分頁 */
+  ov.classList.remove("just-opened");
+  renderDetail();
+  markLoadedImages();
+  /* 保留捲動位置（新頁較短時夾到可捲範圍），舊頁複本對齊同一位置滑出 */
+  st = Math.min(st, Math.max(0, ov.scrollHeight - ov.clientHeight));
+  ov.scrollTop = st;
+  history.replaceState(null,"","#/char/" + encodeURIComponent(target.name));
+  if(!ghost) return;
+  var token = slideToken;
+  var opts = {duration:420, easing:"cubic-bezier(.3,.7,.25,1)", fill:"forwards"};
+  page.classList.add(dir>0 ? "slide-shadow-next" : "slide-shadow-prev");
+  var inAnim = page.animate(
+    [{transform:"translateX(" + (dir*100) + "%)"}, {transform:"translateX(0)"}], opts);
+  var outAnim = ghost.animate(
+    [{transform:"translate(0," + st + "px)"},
+     {transform:"translate(" + (-dir*100) + "%," + st + "px)"}], opts);
+  slideAnims = [inAnim, outAnim];
+  function finishSlide(){
+    if(token!==slideToken) return;
+    slideAnims = [];
+    if(slideGhost){ slideGhost.remove(); slideGhost = null; }
+    page.classList.remove("slide-shadow-next","slide-shadow-prev");
+  }
+  inAnim.onfinish = finishSlide;
+  setTimeout(finishSlide, 520);
+}
+document.getElementById("backBtn").addEventListener("click", closeDetail);
+document.getElementById("detailPrev").addEventListener("click", function(){
+  switchDetail(-1);
+});
+document.getElementById("detailNext").addEventListener("click", function(){
+  switchDetail(1);
+});
 window.addEventListener("popstate", function(){
   var m = /^#\/char\/(.+)$/.exec(location.hash);
   if(m){ openDetail(decodeURIComponent(m[1])); }
   else if(state.current){ closeDetail(); }
 });
 document.addEventListener("keydown", function(e){
-  if(e.key!=="Escape") return;
-  if(!document.getElementById("lightbox").hidden) closeLightbox();
-  else if(state.current) closeDetail();
+  if(e.key==="Escape"){
+    if(!document.getElementById("lightbox").hidden) closeLightbox();
+    else if(state.current) closeDetail();
+    return;
+  }
+  /* 詳情頁可用鍵盤左右方向鍵切換角色（全身模式、輸入框內不觸發） */
+  if((e.key==="ArrowLeft" || e.key==="ArrowRight") && state.current &&
+     !e.metaKey && !e.ctrlKey && !e.altKey &&
+     document.getElementById("lightbox").hidden){
+    var t = e.target;
+    if(t && (t.tagName==="INPUT" || t.tagName==="SELECT" || t.tagName==="TEXTAREA"))
+      return;
+    switchDetail(e.key==="ArrowRight" ? 1 : -1);
+  }
 });
 
 
