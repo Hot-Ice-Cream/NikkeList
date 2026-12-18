@@ -390,11 +390,12 @@ table.cmp .skillbar-wrap{padding-top:7px}
   .portrait .p-icon img{width:27px;height:22px}
   .p-icon.burst{font-size:20px}
 }
-/* 企業／部隊各固定一排：圖標＋名稱，過長省略不換行；缺值也保留同高，
-   每張卡排數一致，戰力與技能列對齊 */
-.card-maker,.card-squad{display:flex;align-items:center;min-height:27px}
-.card-maker .tag,.card-squad .tag{max-width:100%;min-width:0}
-.card-maker .maker-name,.card-squad .squad-name{
+/* 部隊固定一排：logo＋名稱，過長省略不換行；缺值也保留同高，
+   每張卡排數一致，戰力與技能列對齊。企業／類型只以右上圖標呈現，
+   下方資訊區不再留文字標籤排 */
+.card-squad{display:flex;align-items:center;min-height:27px}
+.card-squad .tag{max-width:100%;min-width:0}
+.card-squad .squad-name{
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .card-power{min-height:23px}
 .verdict .v .rank{font-size:13.5px;color:var(--muted);font-weight:700;margin-left:7px}
@@ -973,7 +974,7 @@ function burstTag(b){
 /* 圖鑑卡片圖標（官方式）：代碼、槍種、爆裂階段直排疊在角色圖左側，
    企業、類型（火力／防禦／輔助）圖標直排疊在角色圖右側、評價徽章下方；
    無框、hover 顯示名稱；爆裂用官方六角圖標（查無圖才退回階段色文字）。
-   下方資訊區的企業標籤（圖標＋名稱）保留不變，類型不加文字標籤 */
+   下方資訊區不留企業／類型文字標籤，只剩部隊一排 */
 var BURST_SHORT = {"Ｉ":"I","ＩＩ":"II","ＩＩＩ":"III","Ʌ":"Λ","I":"I","II":"II","III":"III"};
 var BURST_CLS = {"I":"b1","II":"b2","III":"b3","Λ":"bl"};
 /* 爆裂官方六角圖標（國際版 Fandom Burst_I/II/III/All_icon，下載存本地；All＝Λ） */
@@ -1001,12 +1002,6 @@ function cardIconsHtml(c){
     right.push('<span class="p-icon" title="類型：'+esc(c.type)+'">'+pIconImg(TYPE_ICONS[c.type])+'</span>');
   return (items.length ? '<span class="portrait-icons" aria-hidden="true">'+items.join("")+'</span>' : "") +
     (right.length ? '<span class="portrait-right" aria-hidden="true">'+right.join("")+'</span>' : "");
-}
-/* 卡片企業列：固定一排，企業標籤（圖標＋名稱、原本企業色）過長省略；
-   沒企業保留同高空列 */
-function cardMakerHtml(c){
-  if(!c.maker) return '<div class="card-maker" aria-hidden="true"></div>';
-  return '<div class="card-maker" title="企業：'+esc(c.maker)+'">'+makerTag(c.maker)+'</div>';
 }
 /* 卡片部隊列：固定一排，logo＋名稱過長省略；沒部隊保留同高空列 */
 function cardSquadHtml(c){
@@ -1166,7 +1161,6 @@ function renderGrid(animate){
       '<div class="card-body">' +
         '<div class="card-name" title="'+esc(c.name)+'">'+esc(c.name)+'</div>' +
         '<div class="card-sub">'+esc(sub||" ")+'</div>' +
-        cardMakerHtml(c) +
         cardSquadHtml(c) +
         '<div class="card-power"><span class="k">戰力</span><span class="v'+
           (c.mine.power==null?" none":"")+'">'+fmtPower(c.mine.power)+'</span></div>' +
