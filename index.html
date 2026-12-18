@@ -560,6 +560,12 @@ table.cmp .skillbar-wrap{padding-top:7px}
 @media (prefers-reduced-motion:reduce){
   .detail-portrait:hover img.loaded{transform:none}
 }
+/* 版本號：右下角低調小字，方便確認更新了沒；每次建置遞增（改下面 HTML 的文字） */
+.version-badge{position:fixed;right:10px;z-index:90;pointer-events:none;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);
+  font:500 11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:rgba(235,238,242,.92);background:rgba(16,18,21,.68);
+  padding:2px 7px;border-radius:999px;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -589,6 +595,8 @@ table.cmp .skillbar-wrap{padding-top:7px}
     技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖放大的全身／動態立繪來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），全身模式下方可切換造型預覽、點任意處返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。
   </footer>
 </div>
+
+<div class="version-badge" aria-label="網站版本">v2026.12.19-1</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情"></div>
 
@@ -1949,8 +1957,14 @@ function loadSpineData(info, layer){
   p.catch(function(){ if(spineCache[key]===p) delete spineCache[key]; });
   return p;
 }
-/* 貼圖走 <img> 通道（img-src 不受 connect-src 限制），crossOrigin 讓 WebGL 可用；
-   優先 webp（約 png 的八分之一大小），失敗退回 atlas 標的 png。 */
+/* 貼圖走 <img> 通道（img-src 不受 connect-src 限制），crossOrigin 讓 WebGL 可用。
+   必須優先 png，不能用 webp：實測拉毗：小紅帽（c016_00）atlas 貼圖，
+   png 是乾淨的預乘 alpha（半透明像素 RGB 恆 ≤ alpha、透明區 RGB=0），
+   但 CDN 的 webp 是有損壓縮，透明區 20% 像素 RGB 非零、半透明邊緣
+   RGB 超出 alpha（alpha 53 的像素 RGB 可達 120）；預乘混合（ONE,
+   ONE_MINUS_SRC_ALPHA）會把這些超出 alpha 的 RGB 直接加進畫面，
+   mipmap 還會把透明區的髒 RGB 混進邊緣，深色背景下就是髮絲白毛邊。
+   webp 只在 png 載入失敗時當備援（有毛邊但至少會動）。 */
 function loadTextureImage(url){
   return new Promise(function(resolve, reject){
     var img=new Image();
@@ -1964,7 +1978,7 @@ function loadPageTexture(context, atlasUrl, page){
   var dir=atlasUrl.slice(0, atlasUrl.lastIndexOf("/")+1);
   var png=dir+page.name;
   var webp=png.replace(/\.png$/i, ".webp");
-  var first=(webp!==png) ? loadTextureImage(webp).catch(function(){ return loadTextureImage(png); })
+  var first=(webp!==png) ? loadTextureImage(png).catch(function(){ return loadTextureImage(webp); })
                          : loadTextureImage(png);
   return first.then(function(img){
     var tex=new window.spine.GLTexture(context, img, false);
@@ -2039,7 +2053,7 @@ function ensureLbGl(){
   if(!context.gl) throw new Error("WebGL 不可用");
   var renderer=new window.spine.SceneRenderer(canvas, context);
   /* 解析度：SceneRenderer.resize 本來就依 clientWidth×devicePixelRatio 設定
-     backing store；這裡再超採樣 1.5 倍（總像素上限約 2.6MP，避免手機過載），
+     backing store；這裡再超採樣 2 倍（總像素上限約 4MP，避免手機過載），
      由瀏覽器縮回顯示尺寸，髮絲這類細邊緣的鋸齒會明顯平滑。只攔 Fit 模式，
      其餘模式交回原本的 resize。 */
   var origResize=renderer.resize.bind(renderer);
@@ -2048,7 +2062,7 @@ function ensureLbGl(){
     var cssW=canvas.clientWidth, cssH=canvas.clientHeight;
     if(!cssW || !cssH){ origResize(mode); return; }
     var dpr=window.devicePixelRatio||1;
-    var scale=Math.min(dpr*1.5, Math.sqrt(2600000/(cssW*cssH)));
+    var scale=Math.min(dpr*2, Math.sqrt(4000000/(cssW*cssH)));
     if(scale<dpr) scale=dpr;
     var w=Math.round(cssW*scale), h=Math.round(cssH*scale);
     if(canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; }
