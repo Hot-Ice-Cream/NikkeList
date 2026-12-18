@@ -603,31 +603,50 @@ table.cmp .skillbar-wrap{padding-top:8px}
   .card:hover .portrait img.loaded{transform:none}
 }
 
-/* ---------- 全身模式（UI 下滑退場、角色全身顯現，參考 Shifty Pad） ---------- */
-.detail-portrait{cursor:pointer;border:0;padding:0;background:#22262c;font:inherit}
+/* ---------- 全身模式（下半 UI 下滑退場、立繪框在原本版面內展開長高，
+   不是全螢幕覆蓋層；背景維持詳情頁本身） ---------- */
+.detail-portrait{cursor:pointer;border:0;padding:0;background:#22262c;font:inherit;
+  transition:width .58s var(--ease),opacity .35s var(--ease)}
 .detail-portrait:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .detail-portrait:hover img.loaded{transform:scale(1.04)}
-.detail-head,.detail-body{transition:transform .58s var(--ease),opacity .45s var(--ease)}
-.overlay.stand-mode{overflow:hidden}
-.overlay.stand-mode .detail-head{transform:translateY(46dvh);opacity:0;pointer-events:none}
-.overlay.stand-mode .detail-body{transform:translateY(112dvh);opacity:0;pointer-events:none}
-.lightbox{position:fixed;inset:0;z-index:80;
-  background:radial-gradient(120% 90% at 50% 38%,rgba(23,25,28,.42),rgba(8,9,11,.86) 78%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
+.detail-head-in{transition:gap .58s var(--ease),padding .58s var(--ease),
+  grid-template-columns .58s var(--ease),column-gap .58s var(--ease)}
+.detail-tags{max-height:96px;overflow:hidden;
+  transition:max-height .52s var(--ease),opacity .35s var(--ease),margin-top .52s var(--ease)}
+.detail-body{transition:transform .58s var(--ease),opacity .45s var(--ease),visibility 0s}
+/* 展開時：頭部小圖與標籤收起讓位（名稱保留）、下半 UI 往下滑退淡出，
+   立繪框（.lightbox 面板）由 JS 動畫高度長高，佔據下半退出的空間 */
+.overlay.stand-mode .detail-head-in{gap:0}
+.overlay.stand-mode .detail-portrait{width:0;opacity:0;pointer-events:none}
+.overlay.stand-mode .detail-tags{max-height:0;opacity:0;margin-top:0;pointer-events:none}
+.overlay.stand-mode .detail-body{transform:translateY(76px);opacity:0;pointer-events:none;
+  visibility:hidden;transition:transform .58s var(--ease),opacity .45s var(--ease),visibility 0s .58s}
+@media (max-width:560px){
+  .detail-tags{max-height:140px}
+  /* 手機頭部原本上方留給返回鈕；展開時改左側留位、名稱與返回箭頭同列，頭部收矮 */
+  .overlay.stand-mode .detail-head-in{grid-template-columns:0px minmax(0,1fr);column-gap:0;
+    padding:16px 14px 14px 76px}
+}
+/* 立繪面板：開全身模式時由 JS 插入詳情頁頭部與下半 UI 之間（版面內），
+   高度由 0 展開到內容高；關閉時反向收合、下半 UI 滑回來 */
+.lightbox{position:relative;z-index:3;max-width:var(--page-max);margin:0 auto;
+  padding:0 14px;overflow:hidden;background:transparent;
   user-select:none;-webkit-user-select:none;touch-action:manipulation;
-  opacity:0;transition:opacity .45s var(--ease);
-  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  transition:height .62s var(--ease)}
 .lightbox[hidden]{display:none}
-.lightbox.open{opacity:1}
+.lb-in{display:flex;flex-direction:column;align-items:center;width:100%;
+  padding:14px 0 calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 /* 舞台寬度以容器 100% 為準（不用 100vw，避免把捲軸寬算進去跟其他頁對不齊），
-   高度由 aspect-ratio 推導，與詳情頁共用同一版面基準 */
+   高度由 aspect-ratio 推導；預留頭部＋說明＋造型列的高度，展開後一屏看完 */
 .lb-stage{position:relative;overflow:hidden;flex:none;
-  width:min(100%,calc((100dvh - 24px)*2/3));aspect-ratio:2/3;
-  opacity:0;transform:translateY(3.5dvh) scale(.965);
+  width:min(100%,max(220px,calc((100dvh - 184px)*2/3)));aspect-ratio:2/3;
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+  background:radial-gradient(120% 90% at 50% 32%,var(--panel),var(--panel2) 78%);
+  opacity:0;transform:scale(.98);
   transition:opacity .5s var(--ease),transform .62s var(--ease)}
 .lightbox.open .lb-stage{opacity:1;transform:none}
 .lightbox.has-switch .lb-stage{
-  width:min(100%,calc((100dvh - 168px)*2/3))}
+  width:min(100%,max(220px,calc((100dvh - 292px)*2/3)))}
 .lb-img{position:absolute;opacity:0;transition:opacity .35s var(--ease);
   -webkit-user-drag:none;pointer-events:none}
 .lb-img.loaded{opacity:1}
@@ -642,46 +661,46 @@ table.cmp .skillbar-wrap{padding-top:8px}
 .lb-stage.spine-on .lb-canvas{opacity:1}
 .lb-stage.spine-on .lb-img{opacity:0}
 .lb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:96px;font-weight:900;color:#8a929c}
+  font-size:96px;font-weight:900;color:var(--muted)}
 .lb-ph[hidden]{display:none}
-/* 與詳情頁 .back 同位置、同大小、同樣式；只淡入不位移，切換模式不跳位 */
-.lb-close{position:absolute;z-index:5;
+/* 與詳情頁 .back 同位置、同大小、同樣式（固定左上）；只淡入不位移，切換模式不跳位 */
+.lb-close{position:fixed;z-index:6;
   top:max(12px,env(safe-area-inset-top,0px));
   left:max(14px,env(safe-area-inset-left,0px),calc(50% - 626px));
   width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;cursor:pointer;
   border:1px solid #4a5058;background:rgba(23,25,28,.72);color:#f2f3f5;
   font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
-  opacity:0;transition:opacity .35s var(--ease),border-color .2s,color .2s}
-.lightbox.open .lb-close{opacity:1}
+  opacity:0;pointer-events:none;transition:opacity .35s var(--ease),border-color .2s,color .2s}
+.overlay.stand-mode .lb-close{opacity:1;pointer-events:auto}
 @media (hover:hover){
   .lb-close:hover{border-color:var(--accent);color:var(--accent)}
 }
 .lb-close:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.lb-bottom{width:100%;max-width:var(--page-max);flex:none;
-  display:flex;flex-direction:column;align-items:center;
-  padding:8px 0 max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+/* 造型切換列在立繪框下方，隨面板展開最後露出 */
+.lb-bottom{width:100%;flex:none;
+  display:flex;flex-direction:column;align-items:center;padding-top:10px;
   opacity:0;transform:translateY(26px);
   transition:opacity .45s var(--ease) .06s,transform .55s var(--ease) .06s}
 .lightbox.open .lb-bottom{opacity:1;transform:none}
 .lb-caption{display:flex;flex-direction:column;align-items:center;gap:1px;
   margin-bottom:8px;padding:0 16px;text-align:center;pointer-events:none;
-  color:#e8eaed;font-size:15px;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.85)}
-.lb-status{font-size:12px;font-weight:500;color:#c8ccd2;min-height:16px;line-height:16px}
+  color:var(--ink);font-size:15px;font-weight:700}
+.lb-status{font-size:12px;font-weight:500;color:var(--muted);min-height:16px;line-height:16px}
 .lb-switch{width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
   -webkit-overflow-scrolling:touch;cursor:default}
 .lb-switch::-webkit-scrollbar{display:none}
 .lb-switch[hidden]{display:none}
 .lb-switch-in{display:flex;gap:8px;width:max-content;margin:0 auto;padding:2px 14px}
 .lb-opt{flex:none;width:68px;padding:5px 4px 6px;border-radius:10px;
-  border:1.5px solid #3a4048;background:rgba(255,255,255,.06);color:#e8eaed;
+  border:1.5px solid var(--line);background:var(--panel);color:var(--ink);
   display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-.lb-opt img,.lb-opt .ph{width:54px;height:62px;border-radius:6px;background:#22262c;
+.lb-opt img,.lb-opt .ph{width:54px;height:62px;border-radius:6px;background:var(--panel2);
   object-fit:cover;object-position:top center;display:block;pointer-events:none}
 .lb-opt .ph{display:flex;align-items:center;justify-content:center;
-  font-size:24px;font-weight:900;color:#8a929c}
+  font-size:24px;font-weight:900;color:var(--muted)}
 .lb-opt span{font-size:11px;line-height:1.3;text-align:center;max-height:29px;
   overflow:hidden;word-break:break-word;pointer-events:none}
-.lb-opt[aria-pressed="true"]{border-color:var(--accent);background:rgba(245,196,0,.16);color:#fff}
+.lb-opt[aria-pressed="true"]{border-color:var(--accent);background:var(--warn-bg);color:var(--ink)}
 .lb-opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   .detail-portrait:hover img.loaded{transform:none}
@@ -718,11 +737,11 @@ table.cmp .skillbar-wrap{padding-top:8px}
   <main class="grid" id="grid" aria-live="polite"></main>
   <footer>
     圖鑑推薦來自 LimoBot（經「冰淇淋妮姬列表」角色清單分頁同步），練度與戰力來自同一張表的已取得／未取得／詞條分頁；開啟頁面時會嘗試抓最新資料，抓不到時顯示頁面內快照（<span id="snapshotAt"></span>）。
-    技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖放大的全身／動態立繪來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），全身模式下方可切換造型預覽、點任意處返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。
+    技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖後下半 UI 下滑退場、立繪框在版面內展開顯示全身／動態立繪，來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），立繪框下方可切換造型預覽、左上箭頭返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-11</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-12</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -732,6 +751,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
 </div>
 
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="全身照">
+ <div class="lb-in">
   <div class="lb-stage" id="lbStage">
     <img class="lb-img" id="lbImg" alt="" referrerpolicy="no-referrer">
     <canvas class="lb-canvas" id="lbCanvas" aria-hidden="true"></canvas>
@@ -744,6 +764,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
       <div class="lb-switch-in" id="lbSwitchIn"></div>
     </div>
   </div>
+ </div>
 </div>
 
 <script>
@@ -1847,6 +1868,15 @@ function collectHtml(ch){
 }
 function renderDetail(){
   var ch = state.current; if(!ch) return;
+  /* 全身模式展開中重繪詳情（如資料同步完成）：立繪面板先救出、重繪後放回原位，
+     不要被 innerHTML 洗掉；非全身模式時面板若還留在詳情頁裡就收回頁面外隱藏 */
+  var lbEl = document.getElementById("lightbox");
+  var pageEl = document.getElementById("detailPage");
+  var standOpen = lbEl && !lbEl.hidden &&
+    document.getElementById("overlay").classList.contains("stand-mode");
+  if(lbEl && lbEl.parentNode === pageEl) document.body.appendChild(lbEl);
+  if(lbEl && !standOpen && !lbEl.hidden){ lbEl.hidden = true; lbEl.classList.remove("open"); lbEl.style.height = "";
+    lbEl.querySelector(".lb-in").appendChild(document.getElementById("lbClose")); }
   var tabs = [["overview","總覽比較"],["equip","裝備詞條"],["skills","技能等級"],["collect","收藏品"]];
   var body = state.tab==="equip" ? equipHtml(ch)
     : state.tab==="skills" ? skillsHtml(ch)
@@ -1876,6 +1906,11 @@ function renderDetail(){
         return '<button type="button" class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(state.tab===t[0])+'">'+t[1]+'</button>';
       }).join("") + '</div><div class="tab-body">' + body + '</div>' +
     '</div>';
+  if(standOpen && lbEl){
+    var bodyEl0 = pageEl.querySelector(".detail-body");
+    if(bodyEl0){ pageEl.insertBefore(lbEl, bodyEl0); bodyEl0.style.display = "none"; }
+    else pageEl.appendChild(lbEl);
+  }
   document.getElementById("detailPortrait").addEventListener("click", function(){
     openLightbox(ch);
   });
@@ -2142,7 +2177,7 @@ function standSpineUrls(info, layer){
   return {atlas:sgUrl(base+".atlas.txt"), skel:sgUrl(base+".skel.bytes")};
 }
 
-var lbToken=0, lbLastFocus=null, lbClosing=false, lbCloseTimer=null, lbSavedScroll=0;
+var lbToken=0, lbLastFocus=null, lbClosing=false, lbCloseTimer=null, lbOpenTimer=null, lbSavedScroll=0;
 var lbGl=null;    /* {canvas, context, renderer}，WebGL context 只建一次重用 */
 var lbAnim=null;  /* {raf, layers:[{atlas,skeleton,state}], last} */
 var spineCache={}; /* cid+layer -> Promise<{atlasText,skelBytes,atlasUrl}> */
@@ -2550,19 +2585,43 @@ function openLightbox(ch){
       showStand(ch, opt);
     });
   });
+  /* 立繪面板插入詳情頁頭部與下半 UI 之間，在原本版面內展開（不是全螢幕覆蓋） */
+  var page=document.getElementById("detailPage");
+  var bodyEl=page.querySelector(".detail-body");
+  var startH=(lb.parentNode===page && !lb.hidden) ? lb.offsetHeight : 0;
+  if(bodyEl) page.insertBefore(lb, bodyEl); else page.appendChild(lb);
+  overlay.appendChild(document.getElementById("lbClose"));
   lb.hidden=false;
+  lb.style.height=startH+"px";
   showStand(ch, selected);
   var selBtn=switchIn.querySelector('[aria-pressed="true"]');
-  if(selBtn && selBtn.scrollIntoView)
-    selBtn.scrollIntoView({block:"nearest", inline:"center"});
-  /* 下方資訊 UI 下滑退場、全身立繪顯現；下一幀再加 class 讓過渡跑起來 */
+  if(selBtn){
+    var sr=switcher.getBoundingClientRect(), br=selBtn.getBoundingClientRect();
+    switcher.scrollLeft += (br.left+br.width/2) - (sr.left+sr.width/2);
+  }
+  var targetH=lb.querySelector(".lb-in").offsetHeight;
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(overlay.scrollTop>0)
+    overlay.scrollTo({top:0, behavior:reduce ? "auto" : "smooth"});
+  /* 下半 UI 下滑退場、頭部小圖與標籤收起，立繪框高度展開佔據退出的空間；
+     下一幀再加 class 與目標高度讓過渡跑起來 */
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
       if(lb.hidden) return;
       overlay.classList.add("stand-mode");
       lb.classList.add("open");
+      lb.style.height=targetH+"px";
     });
   });
+  if(lbOpenTimer) clearTimeout(lbOpenTimer);
+  lbOpenTimer=setTimeout(function(){
+    lbOpenTimer=null;
+    if(lb.hidden || lbClosing) return;
+    lb.style.height="auto";
+    /* 展開完成後把已退場的下半 UI 移出排版，頁面高度只剩頭部＋立繪框＋造型列 */
+    var b=page.querySelector(".detail-body");
+    if(b) b.style.display="none";
+  }, reduce ? 60 : 660);
   document.getElementById("lbClose").focus({preventScroll:true});
 }
 function closeLightbox(instant){
@@ -2572,13 +2631,25 @@ function closeLightbox(instant){
   lbToken++;
   disposeLbAnim();
   lbSetStatus("");
+  if(lbOpenTimer){ clearTimeout(lbOpenTimer); lbOpenTimer=null; }
+  if(lbCloseTimer){ clearTimeout(lbCloseTimer); lbCloseTimer=null; }
+  /* 下半 UI 先放回排版，立繪框收合時它跟著滑回來 */
+  var page=document.getElementById("detailPage");
+  var bodyEl=page.querySelector(".detail-body");
+  if(bodyEl) bodyEl.style.display="";
+  lb.style.height=lb.offsetHeight+"px";
+  void lb.offsetHeight;
   overlay.classList.remove("stand-mode");
   lb.classList.remove("open");
-  if(lbCloseTimer){ clearTimeout(lbCloseTimer); lbCloseTimer=null; }
+  lb.style.height="0px";
   function finish(){
     lbCloseTimer=null;
     lbClosing=false;
     lb.hidden=true;
+    lb.style.height="";
+    /* 面板收回詳情頁外待命，下次開啟再插入版面；返回箭頭放回面板內 */
+    lb.querySelector(".lb-in").appendChild(document.getElementById("lbClose"));
+    if(lb.parentNode!==document.body) document.body.appendChild(lb);
     var img=document.getElementById("lbImg");
     img.onerror=img.onload=null;
     img.removeAttribute("src");
@@ -2590,11 +2661,11 @@ function closeLightbox(instant){
   }
   var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(instant || reduce){ finish(); return; }
-  /* UI 滑回來、立繪淡出後再真正隱藏 */
+  /* 立繪框收合、下半 UI 滑回來後再真正隱藏面板 */
   lbClosing=true;
-  lbCloseTimer=setTimeout(finish, 520);
+  lbCloseTimer=setTimeout(finish, 640);
 }
-/* 全身模式點畫面不退出，只能用左上返回箭頭或 Esc 退出；造型切換列照常可點 */
+/* 全身模式點畫面不退出，只能用左上返回箭頭或 Esc 退出；造型切換列在立繪框下方照常可點 */
 document.getElementById("lbClose").addEventListener("click", function(){ closeLightbox(); });
 
 /* ---------------- live fetch ---------------- */
