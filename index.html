@@ -95,6 +95,8 @@ a{color:var(--info)}
 
 /* ---------- grid cards ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+/* 寬螢幕卡片加寬一級：名稱＋極限突破標籤同一排時，常見長度名稱不被省略 */
+@media (min-width:900px){.grid{grid-template-columns:repeat(auto-fill,minmax(182px,1fr))}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
   text-align:left;padding:0;display:flex;flex-direction:column;min-height:44px}
 .card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
@@ -116,11 +118,36 @@ a{color:var(--info)}
 .tier.spec{background:#bfe1f6;color:#0a53a8}.tier.train{background:#e6cff2;color:#5a3286}
 .tier.retired{background:#e6e6e6;color:#3d3d3d}
 .tier.sup{background:#e6e6e6;color:#3d3d3d}
-.notowned-badge{position:absolute;right:8px;bottom:8px;background:rgba(10,10,12,.82);color:#fff;
-  font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px}
 .card-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
-/* 名稱固定一排（過長省略），與下方每一列高度固定，讓同列卡片的戰力／技能列對齊 */
-.card-name{font-weight:900;font-size:15.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 名稱固定一排：名稱過長省略、後面的極限突破標籤不縮小，
+   與下方每一列高度固定，讓同列卡片的戰力／技能列對齊 */
+.card-name{display:flex;align-items:center;gap:5px;min-height:21px;
+  font-weight:900;font-size:15px;line-height:1.3}
+.card-name .nm{flex:0 1 auto;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* 極限突破放在名稱後：☆☆☆～★★★ 用試算表下拉色標籤、未取得灰標籤；
+   核心 x01–x06／MAX 仿 Shifty Pad 圖標——三顆金星＋紫紅徽章（星形＋數字），
+   官方圖標素材在雜湊路徑 CDN 上找不到可直接套用的檔案，故以 CSS 仿製同樣式 */
+.bt-tag{flex:none;font-size:11px;line-height:1.5;padding:1px 5px;letter-spacing:-.06em}
+.bt-core{display:inline-flex;align-items:center;gap:4px;flex:none;vertical-align:middle}
+.bt-stars{color:#e8a200;font-size:12.5px;line-height:1;letter-spacing:-.14em;
+  text-shadow:0 1px 0 rgba(0,0,0,.18)}
+.bt-badge{display:inline-flex;align-items:center;gap:2px;flex:none;
+  background:linear-gradient(135deg,#e021c8,#8b2be2);color:#fff;
+  font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-weight:700;
+  font-size:13px;line-height:1;padding:3px 6px 3px 4px;border-radius:4px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 3px rgba(90,0,120,.35)}
+.bt-badge .bt-star{font-size:10px;line-height:1}
+.bt-badge.max{font-size:11px;letter-spacing:.04em;padding-right:5px}
+.detail-name-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.detail-name-row h1{margin:0}
+.detail-name .en{margin-top:4px}
+.detail-name-row .bt-tag{font-size:13px;padding:2px 9px}
+.detail-name-row .bt-stars{font-size:18px;color:#f5b301;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.detail-name-row .bt-badge{font-size:16px;padding:4px 8px 4px 5px;border-radius:5px}
+.detail-name-row .bt-badge .bt-star{font-size:12px}
+.detail-name-row .bt-badge.max{font-size:13px}
+.verdict .v .bt-stars,.kv .v .bt-stars{font-size:16px}
+.verdict .v .bt-badge,.kv .v .bt-badge{font-size:15px}
 .card-sub{font-size:12px;color:var(--muted);min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{display:flex;gap:5px;flex-wrap:wrap}
 .tag{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;
@@ -646,7 +673,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-4</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-5</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -946,6 +973,29 @@ function sheetChip(v, label){
 function sheetTag(v){
   if(!v) return "";
   return '<span class="tag'+(SHEET_COLORS[v]?" sheet":"")+'"'+sheetStyle(v)+'>'+esc(v)+'</span>';
+}
+/* 極限突破標籤（放在名稱後）：未取得灰標籤；☆☆☆～★★★ 星數文字＋表格下拉色；
+   核心 x01–x07／MAX 仿 Shifty Pad 圖標：三顆金星＋紫紅徽章（星形＋數字，MAX 顯示 MAX） */
+function breakthroughHtml(mine){
+  if(!mine || !mine.owned)
+    return '<span class="tag sheet bt-tag"'+ownedStyle("未取得")+'>未取得</span>';
+  var bt = mine.breakthrough || "☆☆☆";
+  var m = /^x0?([1-9])$/i.exec(bt);
+  if(m || bt === "MAX"){
+    var label = bt === "MAX" ? "MAX" : m[1];
+    var full = bt === "MAX" ? "核心突破 MAX" : "核心突破 x0"+m[1];
+    return '<span class="bt-core" title="'+full+'" aria-label="'+full+'">' +
+      '<span class="bt-stars" aria-hidden="true">★★★</span>' +
+      '<span class="bt-badge'+(bt==="MAX"?" max":"")+'" aria-hidden="true">' +
+      '<span class="bt-star">★</span>'+label+'</span></span>';
+  }
+  return '<span class="tag'+(SHEET_COLORS[bt]?" sheet":"")+' bt-tag"'+sheetStyle(bt)+
+    ' title="極限突破 '+esc(bt)+'">'+esc(bt)+'</span>';
+}
+function breakthroughLabel(mine){
+  if(!mine || !mine.owned) return "未取得";
+  var bt = mine.breakthrough || "☆☆☆";
+  return /^x/i.test(bt) || bt === "MAX" ? "核心突破 "+bt : "極限突破 "+bt;
 }
 /* 代碼／槍種／企業圖標：國際版 Fandom 的 Code / Weapon / Manufacturer icon。
    代碼圖標已下載到 assets/（深色六角底＋屬性色圖案，在代碼粉彩底上看得清楚）；
@@ -1487,16 +1537,16 @@ function renderGrid(animate){
     var sub = [c.nick, c.en].filter(Boolean).join(" · ");
     var metaLabel = [c.code, c.weapon, c.burst ? "爆裂"+(BURST_SHORT[c.burst]||c.burst) : "", c.maker, c.squad]
       .filter(Boolean).join("、");
-    return '<button type="button" class="card'+(c.mine.owned?"":" notowned")+'" style="--i:'+Math.min(idx,23)+'" data-name="'+esc(c.name)+'" aria-label="'+esc(c.name)+(metaLabel?"，"+esc(metaLabel):"")+(c.mine.owned?"":"（未取得）")+(c.mine.power!=null?"，戰力 "+fmtPower(c.mine.power):"")+'">' +
+    return '<button type="button" class="card'+(c.mine.owned?"":" notowned")+'" style="--i:'+Math.min(idx,23)+'" data-name="'+esc(c.name)+'" aria-label="'+esc(c.name)+(metaLabel?"，"+esc(metaLabel):"")+("，"+esc(breakthroughLabel(c.mine)))+(c.mine.power!=null?"，戰力 "+fmtPower(c.mine.power):"")+'">' +
       '<div class="portrait">' +
         (displayImg(c) ? '<img src="'+esc(displayImg(c))+'"'+(c.costumeImg && c.img ? ' data-fallback="'+esc(c.img)+'"' : "")+' alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(c.name.charAt(0))+'">'
                : '<div class="ph" aria-hidden="true">'+esc(c.name.charAt(0))+'</div>') +
         (c.tier ? '<span class="tier '+tierClass(c.tier)+'">'+esc(c.tier)+'</span>' : "") +
         cardIconsHtml(c) +
-        (c.mine.owned ? "" : '<span class="notowned-badge">未取得</span>') +
       '</div>' +
       '<div class="card-body">' +
-        '<div class="card-name" title="'+esc(c.name)+'">'+esc(c.name)+'</div>' +
+        '<div class="card-name" title="'+esc(c.name)+'（'+esc(breakthroughLabel(c.mine))+'）">' +
+          '<span class="nm">'+esc(c.name)+'</span>'+breakthroughHtml(c.mine)+'</div>' +
         '<div class="card-sub">'+esc(sub||" ")+'</div>' +
         cardSquadHtml(c) +
         '<div class="card-power"><span class="k">戰力</span><span class="v'+
@@ -1631,7 +1681,7 @@ function overviewHtml(ch){
         ? '<div class="v v-lines"><span>主詞條 '+esc(lv.main.short)+'</span>' +
           (lv.sub.hide ? "" : '<span class="sub-line">副詞條 '+esc(lv.sub.short)+'</span>') + '</div>'
         : '<div class="v">'+esc(lv.label)+'</div>') + '</div>' +
-      '<div class="verdict"><div class="k">極限突破</div><div class="v">'+sheetChip(ch.mine.breakthrough)+'</div></div>' +
+      '<div class="verdict"><div class="k">極限突破</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
     '</div>' +
     '<div class="panel"><h2>推薦 vs 我的練度</h2>' +
     '<table class="cmp"><thead><tr><th>項目</th><th>LimoBot 推薦</th><th>我的</th><th>差距</th></tr></thead>' +
@@ -1729,7 +1779,7 @@ function collectHtml(ch){
     '<div class="cell"><div class="k">我的收藏品</div><div class="v">'+(ch.mine.collect?sheetChip(ch.mine.collect):"未裝備")+'</div></div>' +
     '<div class="cell"><div class="k">專屬珍藏品（圖鑑）</div><div class="v">'+esc(ch.treasure||"無專屬珍藏品")+'</div></div>' +
     '<div class="cell"><div class="k">狀態</div><div class="v">'+treasurePill(ch)+'</div></div>' +
-    '<div class="cell"><div class="k">極限突破</div><div class="v">'+sheetChip(ch.mine.breakthrough)+'</div></div>' +
+    '<div class="cell"><div class="k">極限突破</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
     '</div>' +
     '<p class="legend">' + (ch.treasure
       ? "這名角色有專屬珍藏品「"+esc(ch.treasure)+"」；收藏品欄顯示「珍藏品 ★」代表已轉成珍藏品，SR／R 代表尚未轉換。"
@@ -1743,11 +1793,7 @@ function renderDetail(){
     : state.tab==="skills" ? skillsHtml(ch)
     : state.tab==="collect" ? collectHtml(ch)
     : overviewHtml(ch);
-  /* 突破星數標籤直接顯示星數本身，底色照星數的表格下拉色；有取得最少 0 星 ☆☆☆，沒有的只顯示未取得 */
-  var bt = ch.mine.breakthrough || "☆☆☆";
-  var ownedTag = ch.mine.owned
-    ? '<span class="tag'+(SHEET_COLORS[bt]?" sheet":"")+'"'+sheetStyle(bt)+'>'+esc(bt)+'</span>'
-    : '<span class="tag">未取得</span>';
+  /* 極限突破改放在名稱後（breakthroughHtml），標籤列不再重複顯示 */
   var tags = [
     sheetTag(ch.tier),
     codeTag(ch.code),
@@ -1756,13 +1802,13 @@ function renderDetail(){
     burstTag(ch.burst),
     makerTag(ch.maker),
     squadTag(ch.squad),
-    ch.mine.power!=null ? '<span class="tag power-tag">戰力 '+fmtPower(ch.mine.power)+'</span>' : "",
-    ownedTag
+    ch.mine.power!=null ? '<span class="tag power-tag">戰力 '+fmtPower(ch.mine.power)+'</span>' : ""
   ].join("");
   document.getElementById("detailPage").innerHTML =
     '<div class="detail-head"><div class="detail-head-in">' +
       portraitHtml(ch,"detail-portrait") +
-      '<div class="detail-title"><div class="detail-name"><h1>'+esc(ch.name)+'</h1>' +
+      '<div class="detail-title"><div class="detail-name"><div class="detail-name-row">' +
+        '<h1>'+esc(ch.name)+'</h1>'+breakthroughHtml(ch.mine)+'</div>' +
       '<div class="en">'+esc([ch.nick,ch.en].filter(Boolean).join(" · "))+'</div></div>' +
       '<div class="detail-tags">'+tags+'</div></div>' +
     '</div></div>' +
