@@ -494,7 +494,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
 .overlay.stand-mode .detail-body{transform:translateY(112dvh);opacity:0;pointer-events:none}
 .lightbox{position:fixed;inset:0;z-index:80;
   background:radial-gradient(120% 90% at 50% 38%,rgba(23,25,28,.42),rgba(8,9,11,.86) 78%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
   user-select:none;-webkit-user-select:none;touch-action:manipulation;
   opacity:0;transition:opacity .45s var(--ease);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -525,7 +525,7 @@ table.cmp .skillbar-wrap{padding-top:7px}
   font-size:96px;font-weight:900;color:#8a929c}
 .lb-ph[hidden]{display:none}
 .lb-close{position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:14px;z-index:5;
-  width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;
+  width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;cursor:pointer;
   border:1px solid #4a5058;background:rgba(23,25,28,.72);color:#f2f3f5;
   font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
   opacity:0;transform:translateY(-10px);transition:opacity .4s var(--ease) .08s,transform .4s var(--ease) .08s,border-color .2s,color .2s}
@@ -1968,9 +1968,9 @@ function loadPageTexture(context, atlasUrl, page){
                          : loadTextureImage(png);
   return first.then(function(img){
     var tex=new window.spine.GLTexture(context, img, false);
-    tex.setFilters(page.minFilter, page.magFilter);
-    tex.setWraps(page.uWrap, page.vWrap);
-    page.texture=tex;
+    /* 必須用 setTexture：它會把貼圖同步到每個 region.texture，
+       直接寫 page.texture 的話 renderer 拿到 undefined 會整隻跳過不畫（畫面空白） */
+    page.setTexture(tex);
   });
 }
 function buildSpineLayer(info, layer, context){
@@ -2007,15 +2007,16 @@ function ensureLbGl(){
   lbGl={canvas:canvas, context:context, renderer:renderer};
   return lbGl;
 }
-function startLbAnim(layers, token){
+function startLbAnim(layers, token, onBlank){
   disposeLbAnim();
   var gl=ensureLbGl();
-  var anim={raf:0, layers:layers, last:performance.now()};
+  var anim={raf:0, layers:layers, last:performance.now(), frames:0, checked:false};
   lbAnim=anim;
   function frame(now){
     if(lbAnim!==anim || token!==lbToken) return;
     var delta=Math.min((now-anim.last)/1000, 0.05);
     anim.last=now;
+    anim.frames++;
     var renderer=gl.renderer;
     /* spine stand viewport 1600×2400，中心 (0,900)，與靜圖 framed 對齊 */
     renderer.camera.viewportWidth=1600;
@@ -2034,6 +2035,22 @@ function startLbAnim(layers, token){
     renderer.begin();
     layers.forEach(function(l){ renderer.drawSkeleton(l.skeleton, true); });
     renderer.end();
+    /* 保險：動畫跑了幾幀卻整張畫布全透明（貼圖或 context 出問題），
+       就退回全身靜圖，不要留空白畫面。readPixels 須在同一幀繪製後立刻讀。 */
+    if(!anim.checked && anim.frames>=4){
+      var w=gl.canvas.width, h=gl.canvas.height;
+      if(w>0 && h>0){
+        anim.checked=true;
+        var px=new Uint8Array(w*h*4), drawn=false;
+        try{
+          ctx.readPixels(0,0,w,h,ctx.RGBA,ctx.UNSIGNED_BYTE,px);
+          for(var i=3;i<px.length;i+=256){ if(px[i]>8){ drawn=true; break; } }
+        }catch(e){ drawn=true; }
+        if(!drawn && onBlank){ onBlank(); return; }
+      }else if(anim.frames>60){
+        anim.checked=true;
+      }
+    }
     anim.raf=requestAnimationFrame(frame);
   }
   anim.raf=requestAnimationFrame(frame);
@@ -2058,7 +2075,12 @@ function trySpineStand(info, token){
       layers.forEach(function(l){ try{ l.atlas.dispose(); }catch(e){} });
       return;
     }
-    startLbAnim(layers, token);
+    startLbAnim(layers, token, function(){
+      if(token!==lbToken) return;
+      disposeLbAnim();
+      document.getElementById("lbStage").classList.remove("spine-on");
+      lbSetStatus("");
+    });
     document.getElementById("lbStage").classList.add("spine-on");
     lbSetStatus("");
   }).catch(function(){
@@ -2206,8 +2228,8 @@ function closeLightbox(instant){
   lbClosing=true;
   lbCloseTimer=setTimeout(finish, 520);
 }
-document.getElementById("lightbox").addEventListener("click", function(){ closeLightbox(); });
-document.getElementById("lbSwitch").addEventListener("click", function(e){ e.stopPropagation(); });
+/* 全身模式點畫面不退出，只能用左上返回箭頭或 Esc 退出；造型切換列照常可點 */
+document.getElementById("lbClose").addEventListener("click", function(){ closeLightbox(); });
 
 /* ---------------- live fetch ---------------- */
 function parseCsv(text){
