@@ -62,6 +62,14 @@ a{color:var(--info)}
 .selects label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
 .selects select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);
   padding:8px 10px;font-size:15px;max-width:46vw}
+.sort-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
+.sort-wrap{display:flex;align-items:stretch;gap:6px}
+.sort-dir{flex:none;width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:0}
+.sort-dir svg{display:block}
+.sort-dir .arr{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
+.sort-dir[data-dir="desc"] .arr-down,.sort-dir[data-dir="asc"] .arr-up{stroke:var(--ink);opacity:1}
+.sort-dir:focus-visible{outline:2px solid var(--accent);border-color:transparent}
 /* 評價膠囊單排橫向滑動：不換行、膠囊不縮小，左右拉動看全部；
    容器出血到畫面邊緣、兩側 14px 漸層暗示可滑，捲軸隱藏但觸控／拖曳照常 */
 .tierchips{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
@@ -677,7 +685,7 @@ var state = {
   chars: [], byName: {},
   q: "", tier: "全部",
   filters: {code:"全部", weapon:"全部", type:"全部", burst:"全部", squad:"全部", owned:"全部"},
-  sort: "powerDesc",  /* 預設依戰力高→低，沒有戰力資料的排後面 */
+  sort: "power", sortDir: "desc",  /* 預設依戰力降序（高→低），沒有戰力資料的排後面 */
   current: null, tab: "overview", scrollY: 0
 };
 
@@ -975,11 +983,20 @@ function renderSelects(){
     }
     return '<label>'+d[1]+'<span class="sel-wrap">'+preview+'<select data-filter="'+d[0]+'" aria-label="'+d[1]+'"'+styleOf(state.filters[d[0]])+'>'+opts+'</select></span></label>';
   }).join("");
-  html += '<label>排序<select id="sortSel" aria-label="排序">' +
-    [["tier","評價順序"],["powerDesc","戰力高→低"],["powerAsc","戰力低→高"],
-     ["catalog","圖鑑順序"],["name","名稱"],["gap","差距大優先"]].map(function(o){
+  var dirLabel = state.sortDir==="desc"
+    ? "目前為降序，點按切換為升序" : "目前為升序，點按切換為降序";
+  html += '<div class="sort-field"><span>排序</span><span class="sort-wrap">' +
+    '<select id="sortSel" aria-label="排序">' +
+    [["power","戰力"],["tier","評價順序"],["catalog","圖鑑順序"],
+     ["name","名稱"],["gap","差距"]].map(function(o){
       return '<option value="'+o[0]+'"'+(state.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';
-    }).join("") + '</select></label>';
+    }).join("") + '</select>' +
+    '<button type="button" class="sort-dir" id="sortDirBtn" data-dir="'+state.sortDir+'"' +
+    ' aria-label="'+dirLabel+'" title="'+dirLabel+'">' +
+    '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path class="arr arr-up" d="M7 17V7M3.5 10.5 7 7l3.5 3.5"/>' +
+    '<path class="arr arr-down" d="M17 7v10M13.5 13.5 17 17l3.5-3.5"/>' +
+    '</svg></button></span></div>';
   document.getElementById("selects").innerHTML = html;
 }
 function filtered(){
@@ -1000,21 +1017,24 @@ function filtered(){
     }
     return true;
   });
+  /* 方向：desc 降序（戰力高→低、評價 T0 在前、差距大在前）、asc 升序反過來 */
+  var sgn = state.sortDir==="desc" ? -1 : 1;
   if(state.sort==="tier") list.sort(function(a,b){
-    return ((TIER_RANK[a.tier]==null?99:TIER_RANK[a.tier])-(TIER_RANK[b.tier]==null?99:TIER_RANK[b.tier])) || (a.idx-b.idx); });
-  else if(state.sort==="name") list.sort(function(a,b){ return a.name.localeCompare(b.name,"zh-Hant"); });
-  else if(state.sort==="powerDesc" || state.sort==="powerAsc"){
-    var dir = state.sort==="powerDesc" ? -1 : 1;
+    return -sgn*((TIER_RANK[a.tier]==null?99:TIER_RANK[a.tier])-(TIER_RANK[b.tier]==null?99:TIER_RANK[b.tier])) || (a.idx-b.idx); });
+  else if(state.sort==="name") list.sort(function(a,b){
+    return sgn*a.name.localeCompare(b.name,"zh-Hant") || (a.idx-b.idx); });
+  else if(state.sort==="power"){
     list.sort(function(a,b){
       var pa = a.mine.power, pb = b.mine.power;
       if(pa==null && pb==null) return a.idx-b.idx;
-      if(pa==null) return 1;   /* 沒戰力資料的排最後 */
+      if(pa==null) return 1;   /* 沒戰力資料的永遠排最後，升序也不例外 */
       if(pb==null) return -1;
-      return dir*(pa-pb) || a.idx-b.idx;
+      return sgn*(pa-pb) || a.idx-b.idx;
     });
   }
-  else if(state.sort==="gap") list.sort(function(a,b){ return totalGap(b)-totalGap(a) || a.idx-b.idx; });
-  else list.sort(function(a,b){ return a.idx-b.idx; });
+  else if(state.sort==="gap") list.sort(function(a,b){
+    return sgn*(totalGap(a)-totalGap(b)) || a.idx-b.idx; });
+  else list.sort(function(a,b){ return sgn*(a.idx-b.idx); });
   return list;
 }
 function portraitHtml(ch, cls){
@@ -1025,7 +1045,7 @@ function renderGrid(animate){
   var list = filtered();
   var active = state.q || state.tier!=="全部" ||
     Object.keys(state.filters).some(function(k){return state.filters[k]!=="全部";});
-  var powerSort = state.sort==="powerDesc" || state.sort==="powerAsc";
+  var powerSort = state.sort==="power";
   var noPowerData = powerSort &&
     !state.chars.some(function(c){ return c.mine.power!=null; });
   document.getElementById("resultLine").innerHTML =
@@ -1554,6 +1574,16 @@ tierChipsEl.addEventListener("click", function(e){
   var btn = e.target.closest("[data-tier]"); if(!btn) return;
   state.tier = btn.getAttribute("data-tier");
   renderTierChips(); renderGrid(true);
+});
+document.getElementById("selects").addEventListener("click", function(e){
+  var btn = e.target.closest("#sortDirBtn"); if(!btn) return;
+  state.sortDir = state.sortDir==="desc" ? "asc" : "desc";
+  var label = state.sortDir==="desc"
+    ? "目前為降序，點按切換為升序" : "目前為升序，點按切換為降序";
+  btn.setAttribute("data-dir", state.sortDir);
+  btn.setAttribute("aria-label", label);
+  btn.setAttribute("title", label);
+  renderGrid(true);
 });
 document.getElementById("selects").addEventListener("change", function(e){
   if(e.target.id==="sortSel"){ state.sort = e.target.value; renderGrid(true); return; }
