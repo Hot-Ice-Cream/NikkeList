@@ -748,7 +748,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-20</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-21</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -2241,7 +2241,13 @@ function lbSetStatus(text){
 function disposeLbAnim(){
   if(!lbAnim) return;
   cancelAnimationFrame(lbAnim.raf);
-  lbAnim.layers.forEach(function(l){ try{ l.atlas.dispose(); }catch(e){} });
+  /* 珍藏品三層共用同一份 atlas，只 dispose 一次 */
+  var disposed=[];
+  lbAnim.layers.forEach(function(l){
+    if(disposed.indexOf(l.atlas)>=0) return;
+    disposed.push(l.atlas);
+    try{ l.atlas.dispose(); }catch(e){}
+  });
   lbAnim=null;
 }
 /* 資源載入：先直接 fetch（GitHub Pages 等環境可通，CDN 有 CORS *）；
@@ -2587,16 +2593,15 @@ function lbSyncStageTap(){
 function lbPlayOnce(){
   if(!lbAnim || lbAnim.busy || !lbAnim.main) return;
   var main=lbAnim.main;
-  /* 珍藏品桌布場景：bg/mg/fg 三軌同步播點按動畫，播完接回各自待機 */
+  /* 珍藏品桌布場景：bg/mg/fg 是三個獨立骨架實例（見 buildFavLayers），
+     各自同步播點按動畫，播完接回各自待機 */
   if(main.fav){
-    var tracks=[1,0,2]; /* fav 陣列順序 bg,mg,fg 對應軌道 1,0,2 */
-    main.fav.tap.forEach(function(name,i){
-      if(!name || !main.skeleton.data.findAnimation(name)) return;
-      var entry=main.state.setAnimation(tracks[i], name, false);
+    lbAnim.layers.forEach(function(l){
+      if(!l.favTap || !l.skeleton.data.findAnimation(l.favTap)) return;
+      var entry=l.state.setAnimation(0, l.favTap, false);
       entry.mixDuration=0.18;
-      var idleName=main.fav.idle[i];
-      if(idleName && idleName!==name){
-        var next=main.state.addAnimation(tracks[i], idleName, true, 0);
+      if(l.favIdle && l.favIdle!==l.favTap){
+        var next=l.state.addAnimation(0, l.favIdle, true, 0);
         next.mixDuration=0.18;
       }
     });
@@ -2733,10 +2738,15 @@ function trySpineStand(info, token){
     if(token===lbToken){ lbSyncStageTap(); lbSetStatus(""); }
   });
 }
-/* 珍藏品桌布場景：單一骨架含背景＋角色＋前景，bg/mg/fg 動畫分三軌同步播
-   （軌道 0=mg 角色、1=bg 背景、2=fg 前景），點立繪播 expression 後回待機。
-   骨架檔在 NKAS Live2D 託管（CORS 開放），載入失敗退回全身靜圖。 */
-function buildFavLayer(res, context){
+/* 珍藏品桌布場景：bg/mg/fg 三段動畫在同一份骨架資料裡，但每段動畫都帶
+   attachment timeline 把其他圖層的附件設為 null（只留自己那層），所以
+   不能疊在同一個骨架的三條軌道上——最後套用的那軌會把前兩層清掉
+   （海倫只剩窗簾就是這樣）。正確作法是共用 atlas／骨架資料、建立三個
+   獨立骨架實例，各播各的動畫，再依 bg→mg→fg 順序繪製疊起來。
+   2026-12-19 稽核 21 組：19 組是多層場景、全部受此影響，舒格（idle_all）
+   與茨瓦伊（只有 idle）是單層、原本就正常；21 組的待機／點按動畫名
+   皆與骨架一致。骨架檔在 NKAS Live2D 託管（CORS 開放），載入失敗退回全身靜圖。 */
+function buildFavLayers(res, context){
   var fav=FAV_SCENES[res];
   var base="https://nkas-l2d.pages.dev/favorites/FavoriteItemScene_c"+
     padNum(res,3)+"_00/default/FavoriteItemScene_c"+padNum(res,3)+"_00";
@@ -2748,22 +2758,33 @@ function buildFavLayer(res, context){
     })).then(function(){
       var bin=new window.spine.SkeletonBinary(new window.spine.AtlasAttachmentLoader(atlas));
       var skelData=bin.readSkeletonData(data.skelBytes);
-      var skeleton=new window.spine.Skeleton(skelData);
-      skeleton.setToSetupPose();
-      var state=new window.spine.AnimationState(new window.spine.AnimationStateData(skelData));
       var idle=[fav[1],fav[2],fav[3]], tap=[fav[4],fav[5],fav[6]];
-      var tracks=[1,0,2];
+      var layerNames=["fav-bg","","fav-fg"]; /* 繪製順序 bg→mg→fg，mg 為主層 */
+      var bounds={x:skelData.x, y:skelData.y, w:skelData.width, h:skelData.height};
+      var pma=atlas.pages.length ? !!atlas.pages[0].pma : true;
+      var layers=[];
       idle.forEach(function(name,i){
-        if(name && skelData.findAnimation(name))
-          state.setAnimation(tracks[i], name, true);
+        /* 沒有待機動畫的圖層不建立實例（setup pose 會把整場景都顯示出來） */
+        if(!name || !skelData.findAnimation(name)) return;
+        var skeleton=new window.spine.Skeleton(skelData);
+        skeleton.setToSetupPose();
+        var state=new window.spine.AnimationState(
+          new window.spine.AnimationStateData(skelData));
+        state.setAnimation(0, name, true);
+        state.apply(skeleton);
+        skeleton.updateWorldTransform();
+        layers.push({atlas:atlas, skeleton:skeleton, state:state,
+          bounds:bounds, layer:layerNames[i],
+          idle1:name, idle2:null, dual:false,
+          hasAction:!!(tap[i] && skelData.findAnimation(tap[i])),
+          fav:i===1, favIdle:name, favTap:tap[i]||"", pma:pma});
       });
-      state.apply(skeleton);
-      skeleton.updateWorldTransform();
-      return {atlas:atlas, skeleton:skeleton, state:state,
-              bounds:{x:skelData.x, y:skelData.y, w:skelData.width, h:skelData.height},
-              layer:"", idle1:idle[1], idle2:null, dual:false, hasAction:true,
-              fav:{idle:idle, tap:tap},
-              pma:atlas.pages.length ? !!atlas.pages[0].pma : true};
+      if(!layers.length) throw new Error("珍藏品場景沒有可播的待機動畫");
+      /* 主層（mg）標記 fav 與可點狀態；mg 缺席時退用第一層當主層 */
+      var main=layers.filter(function(l){ return !l.layer; })[0] || layers[0];
+      main.fav=true;
+      main.hasAction=layers.some(function(l){ return l.hasAction; });
+      return layers;
     }).catch(function(e){
       try{ atlas.dispose(); }catch(_){}
       throw e;
@@ -2776,18 +2797,18 @@ function tryFavStand(res, token){
   var gl;
   try{ gl=ensureLbGl(); }catch(e){ return; }
   lbSetStatus("珍藏品桌布載入中…");
-  buildFavLayer(res, gl.context).then(function(layer){
+  buildFavLayers(res, gl.context).then(function(layers){
     if(token!==lbToken){
-      try{ layer.atlas.dispose(); }catch(e){}
+      try{ layers[0].atlas.dispose(); }catch(e){}
       return;
     }
     /* 相機 fit 整個桌布場景範圍（舞台寬高比 2:3） */
-    var b=layer.bounds, camera=null;
+    var b=layers[0].bounds, camera=null;
     if(b && b.w>0 && b.h>0){
       var vw=Math.max(b.w, b.h/1.5);
       camera={vw:vw, vh:vw*1.5, cx:b.x+b.w/2, cy:b.y+b.h/2};
     }
-    startLbAnim([layer], token, function(){
+    startLbAnim(layers, token, function(){
       if(token!==lbToken) return;
       disposeLbAnim();
       document.getElementById("lbStage").classList.remove("spine-on");
