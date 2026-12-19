@@ -665,6 +665,23 @@ table.cmp .skillbar-wrap{padding-top:8px}
 .lb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:96px;font-weight:900;color:var(--muted)}
 .lb-ph[hidden]{display:none}
+/* 點立繪播互動動畫（action）：動圖就緒且骨架有 action 時才給手形游標；
+   雙型態角色另在立繪框右上顯示型態切換鈕（骨架有 expression_0_alt 時） */
+.lb-stage.can-action{cursor:pointer}
+.lb-stage:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lb-form{position:absolute;z-index:2;top:10px;right:10px;
+  display:inline-flex;align-items:center;gap:5px;min-height:36px;
+  padding:6px 12px;border-radius:999px;cursor:pointer;
+  border:1px solid #4a5058;background:rgba(23,25,28,.72);color:#f2f3f5;
+  font:inherit;font-size:13px;font-weight:700;line-height:1;
+  transition:border-color .2s,color .2s,opacity .2s}
+.lb-form[hidden]{display:none}
+.lb-form[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.lb-form:disabled{opacity:.55;cursor:default}
+@media (hover:hover){
+  .lb-form:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+}
+.lb-form:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* 與詳情頁 .back 同位置、同大小、同樣式（固定左上）；只淡入不位移，切換模式不跳位 */
 .lb-close{position:fixed;z-index:6;
   top:max(12px,env(safe-area-inset-top,0px));
@@ -739,11 +756,11 @@ table.cmp .skillbar-wrap{padding-top:8px}
   <main class="grid" id="grid" aria-live="polite"></main>
   <footer>
     圖鑑推薦來自 LimoBot（經「冰淇淋妮姬列表」角色清單分頁同步），練度與戰力來自同一張表的已取得／未取得／詞條分頁；開啟頁面時會嘗試抓最新資料，抓不到時顯示頁面內快照（<span id="snapshotAt"></span>）。
-    技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖後下半 UI 下滑退場、立繪框在版面內展開顯示全身／動態立繪，來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），立繪框下方可切換造型預覽、左上箭頭返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。
+    技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖後下半 UI 下滑退場、立繪框在版面內展開顯示全身／動態立繪，來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），立繪框下方可切換造型預覽、點立繪播放互動動畫、雙型態角色可切換型態、左上箭頭返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-13</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-14</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -758,6 +775,13 @@ table.cmp .skillbar-wrap{padding-top:8px}
     <img class="lb-img" id="lbImg" alt="" referrerpolicy="no-referrer">
     <canvas class="lb-canvas" id="lbCanvas" aria-hidden="true"></canvas>
     <div class="lb-ph" id="lbPh" hidden aria-hidden="true"></div>
+    <button type="button" class="lb-form" id="lbFormBtn" hidden
+      aria-pressed="false" aria-label="切換型態" title="切換型態">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h13"/><path d="m13 3 4 4-4 4"/><path d="M20 17H7"/><path d="m11 13-4 4 4 4"/>
+      </svg><span id="lbFormLabel">型態1</span>
+    </button>
   </div>
   <button type="button" class="lb-close" id="lbClose" aria-label="返回角色詳情" title="返回角色詳情">←</button>
   <div class="lb-bottom">
@@ -2386,10 +2410,21 @@ function buildSpineLayer(info, layer, context){
         if(found.length) skeleton.setSlotsToSetupPose();
       }
       var state=new window.spine.AnimationState(new window.spine.AnimationStateData(skelData));
-      var anim=layer ? "bg_idle" : "idle";
-      if(!skelData.findAnimation(anim))
-        anim=skelData.animations.length ? skelData.animations[0].name : null;
-      if(anim) state.setAnimation(0, anim, true);
+      /* 互動／雙型態動畫規律（抽查灰姑娘 c511、泳灰 c515 等骨架確認）：
+         action＝點立繪的互動動畫，播完回 idle；雙型態骨架另有
+         expression_0（型態1→2 變身）＋expression_0_alt（2→1），
+         型態2 待機為 idle_alt（變身動畫起訖姿勢與它對齊；idle_02 是
+         表情組變體、與型態無關，僅在無 idle_alt 時才退用）。只有 idle_02 而無
+         expression_0_alt 的（如麥斯威爾、娜由塔造型）不是雙型態。
+         bg／fg 圖層可能帶同一組動畫（如泳灰），切換時要同步播。 */
+      function hasAnim(n){ return !!skelData.findAnimation(n); }
+      var idle1=layer && hasAnim("bg_idle") ? "bg_idle"
+        : hasAnim("idle") ? "idle"
+        : skelData.animations.length ? skelData.animations[0].name : null;
+      var dual=hasAnim("expression_0") && hasAnim("expression_0_alt") &&
+        (hasAnim("idle_02") || hasAnim("idle_alt"));
+      var idle2=dual ? (hasAnim("idle_alt") ? "idle_alt" : "idle_02") : null;
+      if(idle1) state.setAnimation(0, idle1, true);
       state.apply(skeleton);
       skeleton.updateWorldTransform();
       /* 可見範圍（已套 bg／acc skin）：動圖相機校準用，
@@ -2405,6 +2440,8 @@ function buildSpineLayer(info, layer, context){
       /* atlas 標 pma:true，貼圖檔案本身已是預乘 alpha（透明區 RGB=0，不是白底）；
          繪製時的混合模式要跟著它走，見 startLbAnim 的 drawSkeleton。 */
       return {atlas:atlas, skeleton:skeleton, state:state, bounds:bounds,
+              layer:layer || "", idle1:idle1, idle2:idle2, dual:dual,
+              hasAction:hasAnim("action"),
               pma:atlas.pages.length ? !!atlas.pages[0].pma : true};
     }).catch(function(e){
       try{ atlas.dispose(); }catch(_){}
@@ -2452,7 +2489,9 @@ function ensureLbGl(){
 function startLbAnim(layers, token, onBlank, camera){
   disposeLbAnim();
   var gl=ensureLbGl();
-  var anim={raf:0, layers:layers, last:performance.now(), frames:0, checked:false};
+  var main=layers.filter(function(l){ return !l.layer; })[0] || layers[0];
+  var anim={raf:0, layers:layers, main:main, form:1, busy:false,
+            last:performance.now(), frames:0, checked:false};
   lbAnim=anim;
   function frame(now){
     if(lbAnim!==anim || token!==lbToken) return;
@@ -2477,6 +2516,16 @@ function startLbAnim(layers, token, onBlank, camera){
       l.state.apply(l.skeleton);
       l.skeleton.updateWorldTransform();
     });
+    /* 互動／變身動畫播完、已接回待機迴圈時解除忙碌（期間重複點不重播） */
+    if(anim.busy && anim.main){
+      var cur=anim.main.state.getCurrent(0);
+      if(cur && !cur.next &&
+         (cur.animation.name===anim.main.idle1 ||
+          cur.animation.name===anim.main.idle2)){
+        anim.busy=false;
+        lbSyncFormBtn();
+      }
+    }
     renderer.begin();
     /* 第二參數是 premultipliedAlpha，依該圖層 atlas 的 pma 標記傳，
        與貼圖實際預乘狀態對齊，避免半透明邊緣出現白邊或黑邊 */
@@ -2501,6 +2550,64 @@ function startLbAnim(layers, token, onBlank, camera){
     anim.raf=requestAnimationFrame(frame);
   }
   anim.raf=requestAnimationFrame(frame);
+}
+/* 型態切換鈕與舞台可點狀態：依主骨架是否雙型態／有 action 顯示，
+   互動或變身播放中停用切換鈕（點立繪也不重播，播完回待機才恢復） */
+function lbSyncFormBtn(){
+  var btn=document.getElementById("lbFormBtn");
+  var stage=document.getElementById("lbStage");
+  var main=lbAnim && lbAnim.main;
+  var dual=!!(main && main.dual);
+  btn.hidden=!dual;
+  if(dual){
+    var form=lbAnim.form;
+    document.getElementById("lbFormLabel").textContent="型態"+form;
+    btn.setAttribute("aria-pressed", String(form===2));
+    btn.setAttribute("aria-label",
+      "切換型態（目前型態"+form+"，點按切到型態"+(form===2?1:2)+"）");
+    btn.disabled=!!lbAnim.busy;
+  }
+  var canAction=!!(main && main.hasAction);
+  stage.classList.toggle("can-action", canAction);
+  if(canAction){
+    stage.setAttribute("role","button");
+    stage.setAttribute("tabindex","0");
+    stage.setAttribute("aria-label","播放互動動畫");
+    stage.setAttribute("title","點一下播放互動動畫");
+  }else{
+    stage.removeAttribute("role");
+    stage.removeAttribute("tabindex");
+    stage.removeAttribute("aria-label");
+    stage.removeAttribute("title");
+  }
+}
+/* 在每個圖層同步播一段動畫後接回該型態待機：bg／fg 圖層有同名
+   動畫就一起播（如泳灰的背景），沒有的維持原待機不重啟 */
+function lbPlayOnce(kind){
+  if(!lbAnim || lbAnim.busy || !lbAnim.main) return;
+  var main=lbAnim.main;
+  if(kind==="action" && !main.hasAction) return;
+  if(kind==="form" && !main.dual) return;
+  var targetForm=kind==="form" ? (lbAnim.form===2 ? 1 : 2) : lbAnim.form;
+  lbAnim.layers.forEach(function(l){
+    var name=null;
+    if(kind==="action"){
+      if(l.hasAction) name="action";
+    }else if(l.dual){
+      name=targetForm===2 ? "expression_0" : "expression_0_alt";
+    }
+    if(!name) return;
+    var idleName=targetForm===2 ? (l.idle2 || l.idle1) : l.idle1;
+    var entry=l.state.setAnimation(0, name, false);
+    entry.mixDuration=0.18;
+    if(idleName){
+      var next=l.state.addAnimation(0, idleName, true, 0);
+      next.mixDuration=0.18;
+    }
+  });
+  lbAnim.form=targetForm;
+  lbAnim.busy=true;
+  lbSyncFormBtn();
 }
 /* 量測全身靜圖的 alpha 範圍，換算成它在舞台上的位置（framed 參數：
    圖寬 139.7% 舞台寬、left -18.4%、top 4.6% 舞台高，舞台寬高比 2:3）。
@@ -2595,13 +2702,16 @@ function trySpineStand(info, token){
       if(token!==lbToken) return;
       disposeLbAnim();
       document.getElementById("lbStage").classList.remove("spine-on");
+      lbSyncFormBtn();
       lbSetStatus("");
     }, alignedCamera(layers, res[1]));
     document.getElementById("lbStage").classList.add("spine-on");
-    lbSetStatus("");
+    lbSyncFormBtn();
+    lbSetStatus(lbAnim && lbAnim.main && lbAnim.main.hasAction
+      ? "點一下立繪互動" : "");
   }).catch(function(){
     /* 動態載入失敗就維持全身靜圖，不顯示破圖 */
-    if(token===lbToken) lbSetStatus("");
+    if(token===lbToken){ lbSyncFormBtn(); lbSetStatus(""); }
   });
 }
 /* 該角色的全部造型選項：預設＋COSTUMES 裡屬於她的造型，依 skin_index 排序。
@@ -2625,6 +2735,7 @@ function showStand(ch, opt){
   var token=++lbToken;
   disposeLbAnim();
   stage.classList.remove("spine-on");
+  lbSyncFormBtn();
   lbSetStatus("");
   document.getElementById("lbCaption").textContent=
     ch.name+(opt.costumeId ? " · "+opt.name : "");
@@ -2753,6 +2864,7 @@ function closeLightbox(instant, opts){
   if(lb.hidden || (lbClosing && !instant)) return;
   lbToken++;
   disposeLbAnim();
+  lbSyncFormBtn();
   lbSetStatus("");
   if(lbOpenTimer){ clearTimeout(lbOpenTimer); lbOpenTimer=null; }
   if(lbCloseTimer){ clearTimeout(lbCloseTimer); lbCloseTimer=null; }
@@ -2804,8 +2916,24 @@ function closeLightbox(instant, opts){
   });
   lbCloseTimer=setTimeout(finish, 700);
 }
-/* 全身模式點畫面不退出，只能用左上返回箭頭或 Esc 退出；造型切換列在立繪框下方照常可點 */
+/* 全身模式點畫面不退出，只能用左上返回箭頭或 Esc 退出；造型切換列在立繪框下方照常可點。
+   點立繪本身播互動動畫（action，播完回目前型態待機），雙型態角色另有右上切換鈕 */
 document.getElementById("lbClose").addEventListener("click", function(){ closeLightbox(); });
+document.getElementById("lbStage").addEventListener("click", function(e){
+  if(e.target.closest && e.target.closest("#lbFormBtn")) return;
+  lbPlayOnce("action");
+});
+document.getElementById("lbStage").addEventListener("keydown", function(e){
+  if(e.target!==this) return;
+  if(e.key==="Enter" || e.key===" "){
+    e.preventDefault();
+    lbPlayOnce("action");
+  }
+});
+document.getElementById("lbFormBtn").addEventListener("click", function(e){
+  e.stopPropagation();
+  lbPlayOnce("form");
+});
 
 /* ---------------- live fetch ---------------- */
 function parseCsv(text){
