@@ -650,10 +650,12 @@ table.cmp .skillbar-wrap{padding-top:8px}
 .lb-img{position:absolute;opacity:0;transition:opacity .35s var(--ease);
   -webkit-user-drag:none;pointer-events:none}
 .lb-img.loaded{opacity:1}
-/* 全身靜圖是 2048 方圖，角色置中、上下左右留透明邊；
-   依 spine stand viewport（1778×2667、中心 y=1104）對齊裁掉透明邊，
-   角色頭到腳完整顯示並在舞台置中（舊構圖太高、頭頂會被切掉），
-   靜圖與動態立繪切換時構圖一致不跳動 */
+/* 全身靜圖是 2048 方圖，但每名角色在圖內的縮放／位置是個別框好的
+   （實測同舞台下靜圖角色大小與 spine 固定相機差可達一成以上），
+   單靠固定 framed 參數無法與動圖對齊。framed 只負責靜圖本身的呈現
+   （裁掉大半透明邊、頭到腳完整顯示）；動圖載入時由 JS 量測靜圖
+   alpha 範圍在舞台上的位置，再校準 spine 相機 viewport／中心，
+   讓動圖角色與靜圖同位置、同大小，切換不跳位（見 measureStaticAlign） */
 .lb-img.framed{width:139.7%;max-width:none;left:-18.4%;top:4.6%}
 .lb-img.contain{inset:0;width:100%;height:100%;object-fit:contain}
 .lb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;
@@ -741,7 +743,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-12</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-13</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -1943,7 +1945,8 @@ function openDetail(name, tab){
   renderDetail();
   markLoadedImages();
   var hash = "#/char/" + encodeURIComponent(name);
-  if(location.hash !== hash) history.pushState(null,"",hash);
+  if(location.hash !== hash && location.hash !== hash + "/stand")
+    history.pushState(null,"",hash);
   document.getElementById("backBtn").focus({preventScroll:true});
 }
 function closeDetail(){
@@ -2062,7 +2065,12 @@ function switchDetail(dir){
   inAnim.onfinish = finishSlide;
   setTimeout(finishSlide, 520);
 }
-document.getElementById("backBtn").addEventListener("click", closeDetail);
+/* 返回分兩段：全身模式中按返回先收合立繪框平滑回到詳情頁，
+   再按一次才回圖鑑（返回箭頭、瀏覽器／系統返回、Esc 皆同） */
+document.getElementById("backBtn").addEventListener("click", function(){
+  if(!document.getElementById("lightbox").hidden) closeLightbox();
+  else closeDetail();
+});
 document.getElementById("detailPrev").addEventListener("click", function(){
   switchDetail(-1);
 });
@@ -2070,8 +2078,29 @@ document.getElementById("detailNext").addEventListener("click", function(){
   switchDetail(1);
 });
 window.addEventListener("popstate", function(){
-  var m = /^#\/char\/(.+)$/.exec(location.hash);
-  if(m){ openDetail(decodeURIComponent(m[1])); }
+  /* 全身模式用箭頭／Esc 收合時會 history.back() 回到詳情條目，
+     這次 popstate 只是同步歷史、不要再動作 */
+  if(lbPopSuppress){ lbPopSuppress = false; return; }
+  var m = /^#\/char\/(.+?)(\/stand)?$/.exec(location.hash);
+  if(m){
+    var name = decodeURIComponent(m[1]);
+    if(m[2]){
+      /* 前進回到全身模式條目：詳情已開就直接展開立繪，不再疊歷史 */
+      if(state.current && state.current.name === name){
+        if(document.getElementById("lightbox").hidden)
+          openLightbox(state.current, {fromHistory:true});
+      }else{
+        openDetail(name);
+        if(state.current) openLightbox(state.current, {fromHistory:true});
+      }
+    }else if(state.current && state.current.name === name &&
+             !document.getElementById("lightbox").hidden){
+      /* 系統返回第一段：只收合立繪框、平滑回到詳情頁，不退回圖鑑 */
+      closeLightbox(false, {fromPop:true});
+    }else{
+      openDetail(name);
+    }
+  }
   else if(state.current){ closeDetail(); }
 });
 document.addEventListener("keydown", function(e){
@@ -2178,6 +2207,11 @@ function standSpineUrls(info, layer){
 }
 
 var lbToken=0, lbLastFocus=null, lbClosing=false, lbCloseTimer=null, lbOpenTimer=null, lbSavedScroll=0;
+/* 全身模式歷史條目（#/char/名稱/stand）：系統返回先收合、再按才回圖鑑；
+   lbPopSuppress 標記箭頭／Esc 收合時自己呼叫的 history.back() */
+var lbHistoryPushed=false, lbPopSuppress=false;
+/* 靜圖 alpha 範圍量測（Promise）：動圖相機依它校準與靜圖對齊 */
+var lbAlignPromise=null;
 var lbGl=null;    /* {canvas, context, renderer}，WebGL context 只建一次重用 */
 var lbAnim=null;  /* {raf, layers:[{atlas,skeleton,state}], last} */
 var spineCache={}; /* cid+layer -> Promise<{atlasText,skelBytes,atlasUrl}> */
@@ -2358,9 +2392,19 @@ function buildSpineLayer(info, layer, context){
       if(anim) state.setAnimation(0, anim, true);
       state.apply(skeleton);
       skeleton.updateWorldTransform();
+      /* 可見範圍（已套 bg／acc skin）：動圖相機校準用，
+         與靜圖 alpha 範圍對齊，靜圖切動圖不跳位 */
+      var bounds=null;
+      try{
+        var off=new window.spine.Vector2(), size=new window.spine.Vector2();
+        skeleton.getBounds(off, size, []);
+        if(size.x>0 && size.y>0) bounds={x:off.x, y:off.y, w:size.x, h:size.y};
+      }catch(e){}
+      if(!bounds && skelData.width>0)
+        bounds={x:skelData.x, y:skelData.y, w:skelData.width, h:skelData.height};
       /* atlas 標 pma:true，貼圖檔案本身已是預乘 alpha（透明區 RGB=0，不是白底）；
          繪製時的混合模式要跟著它走，見 startLbAnim 的 drawSkeleton。 */
-      return {atlas:atlas, skeleton:skeleton, state:state,
+      return {atlas:atlas, skeleton:skeleton, state:state, bounds:bounds,
               pma:atlas.pages.length ? !!atlas.pages[0].pma : true};
     }).catch(function(e){
       try{ atlas.dispose(); }catch(_){}
@@ -2405,7 +2449,7 @@ function ensureLbGl(){
   lbGl={canvas:canvas, context:context, renderer:renderer};
   return lbGl;
 }
-function startLbAnim(layers, token, onBlank){
+function startLbAnim(layers, token, onBlank, camera){
   disposeLbAnim();
   var gl=ensureLbGl();
   var anim={raf:0, layers:layers, last:performance.now(), frames:0, checked:false};
@@ -2416,12 +2460,14 @@ function startLbAnim(layers, token, onBlank){
     anim.last=now;
     anim.frames++;
     var renderer=gl.renderer;
-    /* spine stand viewport 1778×2667，中心 (0,1104)，與靜圖 framed 對齊；
-       比原始 1600×2400／y=900 縮小一成並下移，頭到腳完整置中不切頭 */
-    renderer.camera.viewportWidth=1778;
-    renderer.camera.viewportHeight=2667;
-    renderer.camera.position.x=0;
-    renderer.camera.position.y=1104;
+    /* 相機由靜圖 alpha 範圍校準（見 alignedCamera）：動圖角色與靜圖
+       同位置、同大小；量測不到靜圖時退回固定 viewport
+       1778×2667、中心 (0,1104)，頭到腳完整置中不切頭 */
+    var cam=camera || {vw:1778, vh:2667, cx:0, cy:1104};
+    renderer.camera.viewportWidth=cam.vw;
+    renderer.camera.viewportHeight=cam.vh;
+    renderer.camera.position.x=cam.cx;
+    renderer.camera.position.y=cam.cy;
     renderer.resize(window.spine.ResizeMode.Fit);
     var ctx=gl.context.gl;
     ctx.clearColor(0,0,0,0);
@@ -2456,6 +2502,69 @@ function startLbAnim(layers, token, onBlank){
   }
   anim.raf=requestAnimationFrame(frame);
 }
+/* 量測全身靜圖的 alpha 範圍，換算成它在舞台上的位置（framed 參數：
+   圖寬 139.7% 舞台寬、left -18.4%、top 4.6% 舞台高，舞台寬高比 2:3）。
+   每名角色靜圖內的縮放／位置都不同（實測縮放差可達兩成），
+   動圖相機必須依這份量測逐名校準，否則靜圖切動圖會跳位。
+   量測失敗（CORS、載入失敗）回傳 null，動圖退回固定相機。 */
+function measureStaticAlign(src){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.crossOrigin="anonymous";
+    img.onload=function(){
+      try{
+        var nw=img.naturalWidth, nh=img.naturalHeight;
+        if(!nw || !nh){ resolve(null); return; }
+        var cv=document.createElement("canvas");
+        cv.width=nw; cv.height=nh;
+        var ctx=cv.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(img,0,0);
+        var px=ctx.getImageData(0,0,nw,nh).data;
+        var minX=nw, minY=nh, maxX=-1, maxY=-1;
+        for(var y=0;y<nh;y++){
+          var row=y*nw*4;
+          for(var x=0;x<nw;x++){
+            if(px[row+x*4+3]>16){
+              if(x<minX)minX=x; if(x>maxX)maxX=x;
+              if(y<minY)minY=y; if(y>maxY)maxY=y;
+            }
+          }
+        }
+        if(maxX<0){ resolve(null); return; }
+        resolve({
+          fx0:-0.184+(minX/nw)*1.397,
+          fx1:-0.184+((maxX+1)/nw)*1.397,
+          fy0:0.046+(minY/nh)*(1.397*(nh/nw)/1.5),
+          fy1:0.046+((maxY+1)/nh)*(1.397*(nh/nw)/1.5)
+        });
+      }catch(e){ resolve(null); }
+    };
+    img.onerror=function(){ resolve(null); };
+    img.src=src;
+  });
+}
+/* 依靜圖範圍與骨架可見範圍算 spine 相機：骨架範圍在舞台上的
+   左右／上下位置與靜圖 alpha 範圍一致，大小與位置都不跳 */
+function alignedCamera(layers, align){
+  if(!align) return null;
+  var bx=Infinity, by=Infinity, bx1=-Infinity, by1=-Infinity;
+  layers.forEach(function(l){
+    if(!l.bounds) return;
+    bx=Math.min(bx,l.bounds.x); by=Math.min(by,l.bounds.y);
+    bx1=Math.max(bx1,l.bounds.x+l.bounds.w);
+    by1=Math.max(by1,l.bounds.y+l.bounds.h);
+  });
+  var bw=bx1-bx, bh=by1-by, fxw=align.fx1-align.fx0, fyh=align.fy1-align.fy0;
+  if(!(bw>0) || !(bh>0) || fxw<0.05 || fyh<0.05) return null;
+  var vw=bw/fxw;
+  if(vw<1200 || vw>2800) return null;
+  var vh=vw*1.5;
+  return {
+    vw:vw, vh:vh,
+    cx:bx-align.fx0*vw+vw/2,
+    cy:by1+align.fy0*vh-vh/2
+  };
+}
 function trySpineStand(info, token){
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if(!window.spine || !window.spine.SkeletonBinary) return;
@@ -2467,11 +2576,17 @@ function trySpineStand(info, token){
   if(layerNames.indexOf("b")>=0) jobs.push(["bg", false]);
   jobs.push(["", true]);
   if(layerNames.indexOf("f")>=0) jobs.push(["fg", false]);
-  Promise.all(jobs.map(function(job){
+  /* 等靜圖量測完成再啟動動圖，相機才能一次校準到位不跳位；
+     量測失敗或逾時就用固定相機，不要卡住動圖 */
+  var alignWait=lbAlignPromise
+    ? Promise.race([lbAlignPromise,
+        new Promise(function(r){ setTimeout(function(){ r(null); }, 4000); })])
+    : Promise.resolve(null);
+  Promise.all([Promise.all(jobs.map(function(job){
     return buildSpineLayer(info, job[0], gl.context).then(function(l){ return l; },
       function(e){ if(job[1]) throw e; return null; });
-  })).then(function(layers){
-    layers=layers.filter(Boolean);
+  })), alignWait]).then(function(res){
+    var layers=res[0].filter(Boolean);
     if(token!==lbToken){
       layers.forEach(function(l){ try{ l.atlas.dispose(); }catch(e){} });
       return;
@@ -2481,7 +2596,7 @@ function trySpineStand(info, token){
       disposeLbAnim();
       document.getElementById("lbStage").classList.remove("spine-on");
       lbSetStatus("");
-    });
+    }, alignedCamera(layers, res[1]));
     document.getElementById("lbStage").classList.add("spine-on");
     lbSetStatus("");
   }).catch(function(){
@@ -2544,15 +2659,23 @@ function showStand(ch, opt){
   img.onload=function(){ img.classList.add("loaded"); };
   if(chain.length) showNext();
   else { ph.textContent=ch.name.charAt(0); ph.hidden=false; }
+  /* 靜圖量測與動圖載入並行，動圖啟動前等量測完成校準相機 */
+  lbAlignPromise=(info && chain.length && chain[0].framed)
+    ? measureStaticAlign(chain[0].src) : null;
   if(info) trySpineStand(info, token);
 }
-function openLightbox(ch){
+function openLightbox(ch, opts2){
   var lb=document.getElementById("lightbox");
   var overlay=document.getElementById("overlay");
   var switcher=document.getElementById("lbSwitch");
   var switchIn=document.getElementById("lbSwitchIn");
   if(lbCloseTimer){ clearTimeout(lbCloseTimer); lbCloseTimer=null; }
   lbClosing=false;
+  /* 全身模式疊一筆歷史條目：系統返回先收合立繪回詳情、再按才回圖鑑；
+     由 popstate 前進回來時條目已存在，不重複疊 */
+  lbHistoryPushed=true;
+  if(!(opts2 && opts2.fromHistory) && !/\/stand$/.test(location.hash))
+    history.pushState(null,"","#/char/"+encodeURIComponent(ch.name)+"/stand");
   lbLastFocus=document.activeElement;
   lbSavedScroll=overlay.scrollTop;
   var opts=costumeOptions(ch);
@@ -2624,7 +2747,7 @@ function openLightbox(ch){
   }, reduce ? 60 : 660);
   document.getElementById("lbClose").focus({preventScroll:true});
 }
-function closeLightbox(instant){
+function closeLightbox(instant, opts){
   var lb=document.getElementById("lightbox");
   var overlay=document.getElementById("overlay");
   if(lb.hidden || (lbClosing && !instant)) return;
@@ -2633,20 +2756,24 @@ function closeLightbox(instant){
   lbSetStatus("");
   if(lbOpenTimer){ clearTimeout(lbOpenTimer); lbOpenTimer=null; }
   if(lbCloseTimer){ clearTimeout(lbCloseTimer); lbCloseTimer=null; }
-  /* 下半 UI 先放回排版，立繪框收合時它跟著滑回來 */
+  /* 歷史同步：箭頭／Esc 收合時退回詳情條目（popstate 由 lbPopSuppress
+     擋下不重複動作）；系統返回收合時條目已退回，不再退 */
+  if(lbHistoryPushed && !instant && !(opts && opts.fromPop)){
+    lbPopSuppress=true;
+    history.back();
+  }
+  lbHistoryPushed=false;
   var page=document.getElementById("detailPage");
   var bodyEl=page.querySelector(".detail-body");
-  if(bodyEl) bodyEl.style.display="";
-  lb.style.height=lb.offsetHeight+"px";
-  void lb.offsetHeight;
-  overlay.classList.remove("stand-mode");
-  lb.classList.remove("open");
-  lb.style.height="0px";
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function finish(){
     lbCloseTimer=null;
     lbClosing=false;
+    overlay.classList.remove("stand-mode");
+    lb.classList.remove("open");
     lb.hidden=true;
     lb.style.height="";
+    if(bodyEl) bodyEl.style.display="";
     /* 面板收回詳情頁外待命，下次開啟再插入版面；返回箭頭放回面板內 */
     lb.querySelector(".lb-in").appendChild(document.getElementById("lbClose"));
     if(lb.parentNode!==document.body) document.body.appendChild(lb);
@@ -2659,11 +2786,23 @@ function closeLightbox(instant){
       lbLastFocus.focus({preventScroll:true});
     lbLastFocus=null;
   }
-  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(instant || reduce){ finish(); return; }
-  /* 立繪框收合、下半 UI 滑回來後再真正隱藏面板 */
+  /* 收合過渡分兩步：下半 UI 先放回排版（仍在 stand-mode 的下滑退場
+     位置、立繪框高度先固定），下一幀才移除 stand-mode 並收合立繪框，
+     下半 UI 才會真的從下方平滑滑回來，而不是直接跳回詳情頁 */
   lbClosing=true;
-  lbCloseTimer=setTimeout(finish, 640);
+  if(bodyEl) bodyEl.style.display="";
+  lb.style.height=lb.offsetHeight+"px";
+  void lb.offsetHeight;
+  requestAnimationFrame(function(){
+    if(!lbClosing) return;
+    overlay.classList.remove("stand-mode");
+    lb.classList.remove("open");
+    lb.style.height="0px";
+    if(overlay.scrollTop!==lbSavedScroll)
+      overlay.scrollTo({top:lbSavedScroll, behavior:"smooth"});
+  });
+  lbCloseTimer=setTimeout(finish, 700);
 }
 /* 全身模式點畫面不退出，只能用左上返回箭頭或 Esc 退出；造型切換列在立繪框下方照常可點 */
 document.getElementById("lbClose").addEventListener("click", function(){ closeLightbox(); });
@@ -2890,8 +3029,12 @@ document.getElementById("refreshBtn").addEventListener("click", loadLive);
 
 document.getElementById("snapshotAt").textContent = SNAPSHOT_AT;
 applyData(FALLBACK);
-var initHash = /^#\/char\/(.+)$/.exec(location.hash);
-if(initHash) openDetail(decodeURIComponent(initHash[1]));
+var initHash = /^#\/char\/(.+?)(\/stand)?$/.exec(location.hash);
+if(initHash){
+  openDetail(decodeURIComponent(initHash[1]));
+  if(initHash[2] && state.current)
+    openLightbox(state.current, {fromHistory:true});
+}
 loadLive();
 </script>
 </body>
