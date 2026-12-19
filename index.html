@@ -748,7 +748,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-17</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-18</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -2447,9 +2447,22 @@ function buildSpineLayer(info, layer, context){
       var smogSlots=dual ? skeleton.slots.filter(function(sl){
         return /^eff_smog/.test(sl.data.name) && sl.data.attachmentName;
       }) : [];
+      /* 紅蓮：弒神（res 472）的紅煙：eff_smog 貼圖本身近黑（預乘後
+         RGB≈0、只有 alpha），slot 又是白染色＋Normal 混合、只有
+         eff_smog5 有紅色 darkColor，其餘在深色舞台上等於隱形，
+         光恢復附件看不出來。改成 Additive 混合＋紅色 darkColor
+         雙色染色讓煙發紅光，startLbAnim 再給 alpha 下限，
+         型態1／切換／型態2 都肉眼可見（軟體渲染對照確認） */
+      var smokeRed=info.res===472 && smogSlots.length>0;
+      if(smokeRed){
+        smogSlots.forEach(function(sl){
+          sl.data.blendMode=1; /* BlendMode.Additive */
+          if(!sl.darkColor) sl.darkColor=new window.spine.Color(1,0.06,0.06,0);
+        });
+      }
       return {atlas:atlas, skeleton:skeleton, state:state, bounds:bounds,
               layer:layer || "", idle1:idle1, idle2:idle2, dual:dual,
-              smogSlots:smogSlots,
+              smogSlots:smogSlots, smokeRed:smokeRed,
               hasAction:hasAnim("action"),
               pma:atlas.pages.length ? !!atlas.pages[0].pma : true};
     }).catch(function(e){
@@ -2528,13 +2541,22 @@ function startLbAnim(layers, token, onBlank, camera){
       l.state.apply(l.skeleton);
       /* 型態2待機／切換中恢復前景煙霧附件（見 buildSpineLayer 的
          smogSlots 說明）：idle_alt 與 expression 後段的附件時間軸會
-         把 eff_smog 關掉，但 alpha 時間軸仍在跑，恢復附件即顯示 */
-      if(l===anim.main && l.smogSlots && l.smogSlots.length &&
-         (anim.form===2 || anim.busy)){
+         把 eff_smog 關掉，但 alpha 時間軸仍在跑，恢復附件即顯示。
+         紅蓮：弒神另強制紅色 darkColor（eff_smog5 的時間軸每幀會
+         把它寫回暗紅 0.4）與 alpha 下限，紅煙才不會淡到看不見 */
+      if(l===anim.main && l.smogSlots && l.smogSlots.length){
+        var restore=anim.form===2 || anim.busy;
         l.smogSlots.forEach(function(sl){
-          if(!sl.attachment)
+          if(restore && !sl.attachment)
             sl.setAttachment(l.skeleton.getAttachment(
               sl.data.index, sl.data.attachmentName));
+          if(l.smokeRed && sl.attachment){
+            if(!sl.darkColor)
+              sl.darkColor=new window.spine.Color(1,0.06,0.06,0);
+            sl.darkColor.r=1; sl.darkColor.g=0.06; sl.darkColor.b=0.06;
+            var floor=restore ? 0.55 : 0.45;
+            if(sl.color.a<floor) sl.color.a=floor;
+          }
         });
       }
       l.skeleton.updateWorldTransform();
