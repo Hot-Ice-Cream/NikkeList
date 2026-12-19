@@ -748,7 +748,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-16</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-17</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -943,7 +943,9 @@ var STAND_LAYERS = {"103_0":"b","105_0":"b","17_1":"b","17_2":"b","19_1":"b","22
    2026-12-19 全面稽核 367 組：逐組探測 CDN 的 _bg/_fg 圖層檔（與 Shifty Pad spine-layers manifest 一致，
    25 組有額外圖層、圖鑑內 24 組）、180 名 roledata additional_skins、並解析全部主骨架的 skin 清單；
    補上 roledata 沒寫但骨架有的 203_0 露菲：冬日購物狂 bg、260_0 神罰 acc。紅蓮：弒神（472）經查
-   CDN／manifest／遊戲檔都只有主骨架、沒有獨立 fg 圖層檔，切換時前面的煙光層在主骨架內。
+   CDN／manifest／遊戲檔都只有主骨架、沒有獨立 fg 圖層檔；切換時前面的煙光是主骨架尾段的
+   eff_smog 前景層＋s2_white4/5/6 紅光（darkColor 雙色染色，貼圖近黑），但 idle_alt 與
+   expression 後段會把 eff_smog 附件關掉，已在 startLbAnim 於型態2／切換中恢復附件。
    runtime 另外會自動啟用骨架內實際存在的 bg/acc/fg skin，避免之後再漏。 */
 var STAND_SKINS = {"15_0":"bg","16_1":"bg","17_0":"acc","18_0":"acc","43_2":"acc","62_0":"bg","63_0":"acc","70_2":"bg","74_0":"acc","75_0":"acc","90_1":"bg","95_0":"bg","95_1":"bg","101_1":"acc","102_0":"acc","102_1":"acc","112_3":"bg","132_0":"bg","162_1":"bg","170_4":"bg","182_0":"acc","191_2":"bg","220_0":"acc","220_1":"acc","222_1":"bg","223_0":"bg","224_0":"bg","261_0":"acc","270_3":"acc","272_1":"bg","281_2":"acc","283_0":"bg","284_0":"bg","321_0":"acc","321_1":"bg","322_0":"acc","350_0":"acc","350_2":"bg","351_0":"bg","351_1":"bg","352_1":"bg","352_2":"bg","354_0":"acc","354_1":"bg","355_0":"acc","382_0":"acc","382_1":"acc","400_1":"acc","403_0":"acc","403_1":"bg","411_0":"bg","430_2":"bg","450_2":"bg","470_1":"bg","471_0":"bg","532_0":"acc","583_0":"bg","620_0":"bg","810_0":"acc","810_1":"acc","810_2":"acc,bg","810_3":"acc","821_1":"bg","830_2":"bg","830_3":"bg","831_2":"bg","832_2":"bg","832_4":"bg","835_2":"bg","850_3":"bg","203_0":"bg","260_0":"acc"};
 /* FAV_SCENES：珍藏品桌布場景（21 名有專屬珍藏品的角色），resource_id →
@@ -2439,8 +2441,15 @@ function buildSpineLayer(info, layer, context){
         bounds={x:skelData.x, y:skelData.y, w:skelData.width, h:skelData.height};
       /* atlas 標 pma:true，貼圖檔案本身已是預乘 alpha（透明區 RGB=0，不是白底）；
          繪製時的混合模式要跟著它走，見 startLbAnim 的 drawSkeleton。 */
+      /* 前景煙霧 slot（eff_smog*）：紅蓮：弒神型態2待機 idle_alt 與
+         切換後段會把這些附件關掉（alpha 時間軸仍在跑），startLbAnim
+         會在型態2／切換中把附件恢復，前景煙層才不會消失 */
+      var smogSlots=dual ? skeleton.slots.filter(function(sl){
+        return /^eff_smog/.test(sl.data.name) && sl.data.attachmentName;
+      }) : [];
       return {atlas:atlas, skeleton:skeleton, state:state, bounds:bounds,
               layer:layer || "", idle1:idle1, idle2:idle2, dual:dual,
+              smogSlots:smogSlots,
               hasAction:hasAnim("action"),
               pma:atlas.pages.length ? !!atlas.pages[0].pma : true};
     }).catch(function(e){
@@ -2462,7 +2471,10 @@ function ensureLbGl(){
   var context=new window.spine.ManagedWebGLRenderingContext(canvas,
     {alpha:true, premultipliedAlpha:true, antialias:true});
   if(!context.gl) throw new Error("WebGL 不可用");
-  var renderer=new window.spine.SceneRenderer(canvas, context);
+  /* twoColorTint 必須開：紅蓮：弒神切換時的煙光（s2_white4/5/6 的
+     eff_smog／eff_light）貼圖本身近黑，靠 slot darkColor 紅色雙色染色
+     才會發光；關掉的話煙光在深色舞台上幾乎看不見。 */
+  var renderer=new window.spine.SceneRenderer(canvas, context, true);
   /* 解析度：SceneRenderer.resize 本來就依 clientWidth×devicePixelRatio 設定
      backing store；這裡再超採樣 2 倍（總像素上限約 4MP，避免手機過載），
      由瀏覽器縮回顯示尺寸，髮絲這類細邊緣的鋸齒會明顯平滑。只攔 Fit 模式，
@@ -2514,6 +2526,17 @@ function startLbAnim(layers, token, onBlank, camera){
     layers.forEach(function(l){
       l.state.update(delta);
       l.state.apply(l.skeleton);
+      /* 型態2待機／切換中恢復前景煙霧附件（見 buildSpineLayer 的
+         smogSlots 說明）：idle_alt 與 expression 後段的附件時間軸會
+         把 eff_smog 關掉，但 alpha 時間軸仍在跑，恢復附件即顯示 */
+      if(l===anim.main && l.smogSlots && l.smogSlots.length &&
+         (anim.form===2 || anim.busy)){
+        l.smogSlots.forEach(function(sl){
+          if(!sl.attachment)
+            sl.setAttachment(l.skeleton.getAttachment(
+              sl.data.index, sl.data.attachmentName));
+        });
+      }
       l.skeleton.updateWorldTransform();
     });
     /* 互動／變身動畫播完、已接回待機迴圈時解除忙碌（期間重複點不重播） */
