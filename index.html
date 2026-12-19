@@ -662,6 +662,13 @@ table.cmp .skillbar-wrap{padding-top:8px}
   opacity:0;transition:opacity .45s var(--ease);pointer-events:none}
 .lb-stage.spine-on .lb-canvas{opacity:1}
 .lb-stage.spine-on .lb-img{opacity:0}
+/* 前景煙霧疊加層（紅蓮：弒神）：骨架裡 dust slot 沒有附件（遊戲引擎
+   另外掛煙霧貼圖），改由 drawLbSmoke 在這層 canvas 上依 dust／eff_smog
+   骨頭位置畫柔邊紅煙；screen 混合讓煙在深色舞台與角色上都透得出來 */
+.lb-smoke{position:absolute;inset:0;width:100%;height:100%;display:block;
+  opacity:0;transition:opacity .45s var(--ease);pointer-events:none;
+  mix-blend-mode:screen}
+.lb-stage.spine-on .lb-smoke{opacity:1}
 .lb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:96px;font-weight:900;color:var(--muted)}
 .lb-ph[hidden]{display:none}
@@ -748,7 +755,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.19-18</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.19-19</div>
 
 <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="角色詳情">
   <div class="detail-page" id="detailPage"></div>
@@ -762,6 +769,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   <div class="lb-stage" id="lbStage">
     <img class="lb-img" id="lbImg" alt="" referrerpolicy="no-referrer">
     <canvas class="lb-canvas" id="lbCanvas" aria-hidden="true"></canvas>
+    <canvas class="lb-smoke" id="lbSmoke" aria-hidden="true"></canvas>
     <div class="lb-ph" id="lbPh" hidden aria-hidden="true"></div>
   </div>
   <button type="button" class="lb-close" id="lbClose" aria-label="返回角色詳情" title="返回角色詳情">←</button>
@@ -943,9 +951,12 @@ var STAND_LAYERS = {"103_0":"b","105_0":"b","17_1":"b","17_2":"b","19_1":"b","22
    2026-12-19 全面稽核 367 組：逐組探測 CDN 的 _bg/_fg 圖層檔（與 Shifty Pad spine-layers manifest 一致，
    25 組有額外圖層、圖鑑內 24 組）、180 名 roledata additional_skins、並解析全部主骨架的 skin 清單；
    補上 roledata 沒寫但骨架有的 203_0 露菲：冬日購物狂 bg、260_0 神罰 acc。紅蓮：弒神（472）經查
-   CDN／manifest／遊戲檔都只有主骨架、沒有獨立 fg 圖層檔；切換時前面的煙光是主骨架尾段的
-   eff_smog 前景層＋s2_white4/5/6 紅光（darkColor 雙色染色，貼圖近黑），但 idle_alt 與
-   expression 後段會把 eff_smog 附件關掉，已在 startLbAnim 於型態2／切換中恢復附件。
+   CDN／manifest／遊戲檔都只有主骨架、沒有獨立 fg 圖層檔。切換時那層明顯的紅煙前景是
+   主骨架尾段 dust3–14：全骨架唯一沒有附件的 slot（atlas 也沒有對應貼圖），遊戲引擎
+   另外掛煙霧材質，spine 檔只留骨頭 a1/a2/a3 的掃掠軌跡與 alpha 脈衝（expression
+   1.2–2.5 秒），所以光恢復 eff_smog 附件只看得到邊緣細煙絲。v19 起由 drawLbSmoke
+   前景 canvas 依 dust／eff_smog 骨頭位置補畫柔邊紅煙，eff_smog 附件恢復與
+   s2_white4/5/6 紅光 additive 一併保留（見 buildSpineLayer／startLbAnim）。
    runtime 另外會自動啟用骨架內實際存在的 bg/acc/fg skin，避免之後再漏。 */
 var STAND_SKINS = {"15_0":"bg","16_1":"bg","17_0":"acc","18_0":"acc","43_2":"acc","62_0":"bg","63_0":"acc","70_2":"bg","74_0":"acc","75_0":"acc","90_1":"bg","95_0":"bg","95_1":"bg","101_1":"acc","102_0":"acc","102_1":"acc","112_3":"bg","132_0":"bg","162_1":"bg","170_4":"bg","182_0":"acc","191_2":"bg","220_0":"acc","220_1":"acc","222_1":"bg","223_0":"bg","224_0":"bg","261_0":"acc","270_3":"acc","272_1":"bg","281_2":"acc","283_0":"bg","284_0":"bg","321_0":"acc","321_1":"bg","322_0":"acc","350_0":"acc","350_2":"bg","351_0":"bg","351_1":"bg","352_1":"bg","352_2":"bg","354_0":"acc","354_1":"bg","355_0":"acc","382_0":"acc","382_1":"acc","400_1":"acc","403_0":"acc","403_1":"bg","411_0":"bg","430_2":"bg","450_2":"bg","470_1":"bg","471_0":"bg","532_0":"acc","583_0":"bg","620_0":"bg","810_0":"acc","810_1":"acc","810_2":"acc,bg","810_3":"acc","821_1":"bg","830_2":"bg","830_3":"bg","831_2":"bg","832_2":"bg","832_4":"bg","835_2":"bg","850_3":"bg","203_0":"bg","260_0":"acc"};
 /* FAV_SCENES：珍藏品桌布場景（21 名有專屬珍藏品的角色），resource_id →
@@ -2242,6 +2253,11 @@ function disposeLbAnim(){
   cancelAnimationFrame(lbAnim.raf);
   lbAnim.layers.forEach(function(l){ try{ l.atlas.dispose(); }catch(e){} });
   lbAnim=null;
+  /* 前景煙 canvas 一併清掉，換角色／收合不殘留紅煙 */
+  var smoke=document.getElementById("lbSmoke");
+  if(smoke && smoke.width){
+    try{ smoke.getContext("2d").clearRect(0,0,smoke.width,smoke.height); }catch(e){}
+  }
 }
 /* 資源載入：先直接 fetch（GitHub Pages 等環境可通，CDN 有 CORS *）；
    公開頁 CSP 擋 connect-src 時 fetch 會失敗，改走 JSONP（script 通道）：
@@ -2441,28 +2457,46 @@ function buildSpineLayer(info, layer, context){
         bounds={x:skelData.x, y:skelData.y, w:skelData.width, h:skelData.height};
       /* atlas 標 pma:true，貼圖檔案本身已是預乘 alpha（透明區 RGB=0，不是白底）；
          繪製時的混合模式要跟著它走，見 startLbAnim 的 drawSkeleton。 */
-      /* 前景煙霧 slot（eff_smog*）：紅蓮：弒神型態2待機 idle_alt 與
-         切換後段會把這些附件關掉（alpha 時間軸仍在跑），startLbAnim
-         會在型態2／切換中把附件恢復，前景煙層才不會消失 */
+      /* 紅蓮：弒神（res 472）的紅煙由三組 slot 組成，缺一不可：
+         1) dust3–14：切換時掃過前景的那層明顯紅煙。實測解析骨架確認
+            它們是全骨架唯一沒有附件的 slot（skin 裡沒有、atlas 也沒有
+            對應貼圖、setup attachmentName 為 null），遊戲引擎另外掛
+            煙霧材質，spine 檔只剩骨頭 a1/a2/a3 的掃掠軌跡與 alpha
+            脈衝（expression_0 約 1.2–2.5 秒、expression_0_alt 約
+            0.7–1.8 秒）。所以前兩版只恢復 eff_smog 附件必然沒煙：
+            那層煙根本不在附件裡。改由 drawLbSmoke 前景 canvas 依
+            dust 骨頭世界座標＋slot alpha 補畫柔邊紅煙。
+         2) eff_smog1–6：待機時身邊的煙絲，貼圖近黑（預乘後 RGB≈0、
+            只有 alpha）、白染色＋Normal 混合在深色舞台上等於隱形；
+            idle_alt 與 expression 後段還會把附件關掉（alpha 時間軸
+            仍在跑）。改 Additive＋紅色 darkColor 雙色染色，startLbAnim
+            於型態2／切換中恢復附件並給 alpha 下限，前景 canvas 再依
+            同一組骨頭補柔邊煙團，型態2 待機才看得到煙。
+         3) [YELLOW][YELLOW]s2_white4/5/6：切換尾段（約 3.4–4.3 秒）
+            的前景紅光閃現，setup 附件為 null、名字不以 eff_smog 開頭，
+            之前的 filter 完全沒收集到；改 Additive 並在 startLbAnim
+            強制紅染色。 */
+      var isScarlet=info.res===472;
       var smogSlots=dual ? skeleton.slots.filter(function(sl){
         return /^eff_smog/.test(sl.data.name) && sl.data.attachmentName;
       }) : [];
-      /* 紅蓮：弒神（res 472）的紅煙：eff_smog 貼圖本身近黑（預乘後
-         RGB≈0、只有 alpha），slot 又是白染色＋Normal 混合、只有
-         eff_smog5 有紅色 darkColor，其餘在深色舞台上等於隱形，
-         光恢復附件看不出來。改成 Additive 混合＋紅色 darkColor
-         雙色染色讓煙發紅光，startLbAnim 再給 alpha 下限，
-         型態1／切換／型態2 都肉眼可見（軟體渲染對照確認） */
-      var smokeRed=info.res===472 && smogSlots.length>0;
+      var dustSlots=isScarlet ? skeleton.slots.filter(function(sl){
+        return /^dust\d+$/.test(sl.data.name);
+      }) : [];
+      var whiteSlots=isScarlet ? skeleton.slots.filter(function(sl){
+        return /s2_white[456]$/.test(sl.data.name);
+      }) : [];
+      var smokeRed=isScarlet && (smogSlots.length>0 || dustSlots.length>0);
       if(smokeRed){
-        smogSlots.forEach(function(sl){
+        smogSlots.concat(whiteSlots).forEach(function(sl){
           sl.data.blendMode=1; /* BlendMode.Additive */
           if(!sl.darkColor) sl.darkColor=new window.spine.Color(1,0.06,0.06,0);
         });
       }
       return {atlas:atlas, skeleton:skeleton, state:state, bounds:bounds,
               layer:layer || "", idle1:idle1, idle2:idle2, dual:dual,
-              smogSlots:smogSlots, smokeRed:smokeRed,
+              smogSlots:smogSlots, dustSlots:dustSlots,
+              whiteSlots:whiteSlots, smokeRed:smokeRed,
               hasAction:hasAnim("action"),
               pma:atlas.pages.length ? !!atlas.pages[0].pma : true};
     }).catch(function(e){
@@ -2511,6 +2545,92 @@ function ensureLbGl(){
   lbGl={canvas:canvas, context:context, renderer:renderer};
   return lbGl;
 }
+/* 紅蓮：弒神前景紅煙（見 buildSpineLayer 的 dust 說明）：dust slot 沒有
+   附件可畫，改在 lbSmoke canvas 上依骨頭世界座標補柔邊紅煙團。
+   煙團 sprite 程序化生成（多個徑向漸層疊出不規則形狀），只建一次；
+   每幀以 lighter 疊加，位置／透明度完全跟骨架時間軸走：
+   切換時 dust 骨頭掃過下半身、alpha 脈衝到 1，煙層跟著掃；
+   待機時 eff_smog 骨頭位置補小煙團，型態2 也看得到煙。 */
+var lbSmokeSprite=null;
+function smokeSprite(){
+  if(lbSmokeSprite) return lbSmokeSprite;
+  var c=document.createElement("canvas");
+  c.width=c.height=256;
+  var x=c.getContext("2d");
+  var blobs=[[128,128,110,0.55],[84,104,72,0.5],[172,98,78,0.48],
+             [96,162,80,0.45],[168,166,84,0.42],[128,78,62,0.4],
+             [70,140,54,0.38],[190,142,58,0.36],[128,190,66,0.34]];
+  blobs.forEach(function(b){
+    var g=x.createRadialGradient(b[0],b[1],0,b[0],b[1],b[2]);
+    g.addColorStop(0,"rgba(235,28,22,"+b[3]+")");
+    g.addColorStop(0.55,"rgba(205,18,16,"+(b[3]*0.55)+")");
+    g.addColorStop(1,"rgba(160,8,10,0)");
+    x.fillStyle=g;
+    x.beginPath();
+    x.arc(b[0],b[1],b[2],0,6.2832);
+    x.fill();
+  });
+  lbSmokeSprite=c;
+  return c;
+}
+function drawSmokePuff(ctx,sprite,x,y,w,h,rot,flip,alpha){
+  if(alpha<=0.003) return;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(rot);
+  if(flip) ctx.scale(-1,1);
+  ctx.globalAlpha=Math.min(1,alpha);
+  ctx.drawImage(sprite,-w/2,-h/2,w,h);
+  ctx.restore();
+}
+function drawLbSmoke(anim,cam){
+  var canvas=document.getElementById("lbSmoke");
+  if(!canvas) return;
+  var cssW=canvas.clientWidth, cssH=canvas.clientHeight;
+  if(!cssW || !cssH) return;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=Math.round(cssW*dpr), h=Math.round(cssH*dpr);
+  if(canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; }
+  var ctx=canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  var main=anim.main;
+  if(!main || !main.smokeRed) return;
+  /* 骨架座標 → 舞台像素：與 spine 相機同一組 viewport／中心，
+     Fit 模式的縮放取寬高較小者，煙團位置才跟角色對齊 */
+  var scale=Math.min(cssW/cam.vw, cssH/cam.vh);
+  function projX(x){ return cssW/2+(x-cam.cx)*scale; }
+  function projY(y){ return cssH/2-(y-cam.cy)*scale; }
+  var sprite=smokeSprite();
+  var restore=anim.form===2 || anim.busy;
+  ctx.globalCompositeOperation="lighter";
+  /* 待機煙團：eff_smog 骨頭位置（mesh 中心約在骨頭上方 100 單位），
+     alpha 跟時間軸脈衝，型態2／切換中給下限（idle_alt 會把附件
+     關掉、alpha 也偏低），兩型態都看得到紅煙 */
+  (main.smogSlots||[]).forEach(function(sl,i){
+    var a=Math.max(sl.color.a, restore ? 0.5 : 0.35);
+    var size=480*scale;
+    drawSmokePuff(ctx,sprite,
+      projX(sl.bone.worldX), projY(sl.bone.worldY+100),
+      size,size*0.82,(i%3-1)*0.7,i%2===1,a*0.42);
+  });
+  /* 切換前景煙：dust3–14 共 12 個 slot 分屬骨頭 a1/a2/a3（每骨 4 個、
+     時間軸相同），每 slot 一團、大小／角度／偏移錯開疊成煙層，
+     alpha 完全跟 dust 時間軸（切換約 1.2–2.5 秒掃過下半身最濃） */
+  var dustOff=[[-90,40],[70,-70],[-40,90],[100,-30]];
+  (main.dustSlots||[]).forEach(function(sl,i){
+    var a=sl.color.a;
+    if(a<=0.02) return;
+    var variant=i%4;
+    var size=(760+variant*130)*scale;
+    drawSmokePuff(ctx,sprite,
+      projX(sl.bone.worldX+dustOff[variant][0]),
+      projY(sl.bone.worldY+dustOff[variant][1]),
+      size,size*0.62,0.88+variant*1.35,variant%2===1,a*0.17);
+  });
+  ctx.globalCompositeOperation="source-over";
+  ctx.globalAlpha=1;
+}
 function startLbAnim(layers, token, onBlank, camera){
   disposeLbAnim();
   var gl=ensureLbGl();
@@ -2539,24 +2659,33 @@ function startLbAnim(layers, token, onBlank, camera){
     layers.forEach(function(l){
       l.state.update(delta);
       l.state.apply(l.skeleton);
-      /* 型態2待機／切換中恢復前景煙霧附件（見 buildSpineLayer 的
-         smogSlots 說明）：idle_alt 與 expression 後段的附件時間軸會
-         把 eff_smog 關掉，但 alpha 時間軸仍在跑，恢復附件即顯示。
-         紅蓮：弒神另強制紅色 darkColor（eff_smog5 的時間軸每幀會
-         把它寫回暗紅 0.4）與 alpha 下限，紅煙才不會淡到看不見 */
-      if(l===anim.main && l.smogSlots && l.smogSlots.length){
+      /* 紅蓮：弒神紅煙的每幀強制（必須在 state.apply 之後，時間軸
+         每幀會把附件／染色寫回去，改在 apply 前會被蓋掉）：
+         eff_smog 型態2／切換中恢復附件（idle_alt 與 expression 後段
+         的附件時間軸會把它關掉，alpha 時間軸仍在跑）＋強制紅色
+         darkColor（eff_smog5 時間軸會寫回暗紅 0.4）＋alpha 下限；
+         s2_white4/5/6 切換尾段紅光強制紅染色（alpha 跟時間軸）。
+         dust 那層前景煙沒有附件，繪製後由 drawLbSmoke 補畫。 */
+      if(l===anim.main && l.smokeRed){
         var restore=anim.form===2 || anim.busy;
-        l.smogSlots.forEach(function(sl){
+        (l.smogSlots||[]).forEach(function(sl){
           if(restore && !sl.attachment)
             sl.setAttachment(l.skeleton.getAttachment(
               sl.data.index, sl.data.attachmentName));
-          if(l.smokeRed && sl.attachment){
+          if(sl.attachment){
             if(!sl.darkColor)
               sl.darkColor=new window.spine.Color(1,0.06,0.06,0);
             sl.darkColor.r=1; sl.darkColor.g=0.06; sl.darkColor.b=0.06;
-            var floor=restore ? 0.55 : 0.45;
+            var floor=restore ? 0.7 : 0.55;
             if(sl.color.a<floor) sl.color.a=floor;
           }
+        });
+        (l.whiteSlots||[]).forEach(function(sl){
+          if(!sl.attachment || sl.color.a<=0.01) return;
+          sl.color.r=1; sl.color.g=0.08; sl.color.b=0.08;
+          if(!sl.darkColor)
+            sl.darkColor=new window.spine.Color(1,0.05,0.05,0);
+          sl.darkColor.r=1; sl.darkColor.g=0.05; sl.darkColor.b=0.05;
         });
       }
       l.skeleton.updateWorldTransform();
@@ -2576,6 +2705,9 @@ function startLbAnim(layers, token, onBlank, camera){
        與貼圖實際預乘狀態對齊，避免半透明邊緣出現白邊或黑邊 */
     layers.forEach(function(l){ renderer.drawSkeleton(l.skeleton, l.pma!==false); });
     renderer.end();
+    /* 前景紅煙疊加（紅蓮：弒神 dust／eff_smog，見 drawLbSmoke）；
+       非紅蓮時 drawLbSmoke 只清 canvas，不留殘煙 */
+    drawLbSmoke(anim,cam);
     /* 保險：動畫跑了幾幀卻整張畫布全透明（貼圖或 context 出問題），
        就退回全身靜圖，不要留空白畫面。readPixels 須在同一幀繪製後立刻讀。 */
     if(!anim.checked && anim.frames>=4){
