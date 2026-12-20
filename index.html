@@ -168,7 +168,12 @@ a{color:var(--info)}
    用負 margin 收回版面高度，標籤不被撐高、文字不被擠壓；槍種／代碼／部隊圖標維持原大小 */
 .tag-icon.maker-icon{height:23px;max-width:28px;object-fit:contain;
   margin:-4px -1px -4px -2px;filter:brightness(0);opacity:.85}
-.detail-tags .tag-icon.maker-icon{height:27px;max-width:32px;margin:-5px 0 -5px -2px}
+.detail-tags .tag-icon.maker-icon{height:34px;max-width:40px;margin:-8px 0 -8px -3px}
+/* 詳情頁上方標籤的代碼／武器／類型圖標放大（15px→22px），負 margin 收回版面高度；
+   只限詳情頁，圖鑑卡片、篩選列與說明彈窗內的標籤維持原大小 */
+.detail-tags .tag-icon.code-icon,.detail-tags .tag-icon.type-icon{
+  height:22px;max-width:26px;margin:-3px 0}
+.detail-tags .tag-icon.weapon-icon{height:22px;max-width:32px;margin:-3px 0}
 .sel-icon.maker-sel{height:30px;max-width:34px;object-fit:contain;filter:brightness(0);opacity:.85}
 /* 部隊 logo 是深灰單色圖，標籤固定淺底（比照表格色票，深淺模式都看得清楚）；
    純文字型 logo 較寬，用 max-width 收住、高度對齊其他標籤，不撐爆版面 */
@@ -713,7 +718,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   .detail-portrait:hover img.loaded{transform:none}
 }
 /* ---------- 分類說明彈窗（點詳情頁上方標籤開啟，仿遊戲內部隊資訊彈窗：
-   藍色標題列＋白卡＋成員卡列；深色模式卡面跟著主題、logo 區維持淺底） ---------- */
+   藍色標題列＋白卡＋成員卡列；深色模式卡面跟著主題，部隊 logo 黑底白圖） ---------- */
 .detail-tags button.tag{cursor:pointer;font:inherit}
 .detail-tags button.tag:hover{outline:2px solid var(--accent);outline-offset:1px}
 .detail-tags button.tag:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -737,8 +742,12 @@ table.cmp .skillbar-wrap{padding-top:8px}
 .info-body{padding:16px 18px 18px}
 .info-hero{text-align:center;padding:18px 14px 14px;border:1px solid var(--line);border-radius:10px;
   background:linear-gradient(180deg,var(--panel),var(--panel2))}
-.info-hero .squad-logo{max-width:min(320px,82%);max-height:110px;object-fit:contain;
-  background:#eef0f2;border-radius:8px;padding:10px 16px}
+/* 部隊彈窗放大的 logo：原本的黑底白圖（logo 檔是透明底深灰圖，brightness(0) invert(1) 轉白）；
+   只限彈窗，角色卡列表與詳情標籤的部隊標籤維持淺底深圖不改 */
+.info-hero .squad-logo-wrap{display:inline-block;background:#0d0f12;
+  border:1px solid var(--line);border-radius:8px;padding:10px 16px;line-height:0}
+.info-hero .squad-logo{max-width:min(320px,72vw);max-height:110px;object-fit:contain;
+  filter:brightness(0) invert(1)}
 .info-hero .big-icon{height:74px;width:auto;object-fit:contain}
 .info-hero .big-icon.maker-big,.info-hero .big-icon.type-big,.info-hero .big-icon.weapon-big{filter:brightness(0);opacity:.88}
 .info-hero .big-icon.maker-big{height:118px;margin:-22px 0}
@@ -778,6 +787,10 @@ table.cmp .skillbar-wrap{padding-top:8px}
 .code-wheel .cw-node.on circle{stroke:var(--accent);stroke-width:3.5}
 .code-wheel .cw-arrow{fill:none;stroke:var(--muted);stroke-width:2;marker-end:url(#cwArrow)}
 .code-wheel .cw-arrow.on{stroke:var(--accent);stroke-width:3.5}
+.code-wheel .cw-center text{text-anchor:middle}
+.code-wheel .cw-center-k{fill:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.35em}
+.code-wheel .cw-center-v{fill:var(--ink);font-size:14px;font-weight:900;letter-spacing:.06em}
+.code-wheel .cw-center-n{fill:var(--accent);font-size:17px;font-weight:900}
 @media (max-width:560px){
   .info-modal{padding:12px 10px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .info-body{padding:13px 13px 15px}
@@ -819,7 +832,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.20-1</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.20-2</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1230,12 +1243,12 @@ function iconImg(url, cls){
 function codeTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, "代碼")+
-    iconImg(CODE_ICONS[v])+esc(v)+tagClose(info);
+    iconImg(CODE_ICONS[v],"code-icon")+esc(v)+tagClose(info);
 }
 function weaponTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, "武器")+
-    iconImg(WEAPON_ICONS[v])+esc(v)+tagClose(info);
+    iconImg(WEAPON_ICONS[v],"weapon-icon")+esc(v)+tagClose(info);
 }
 function makerTag(v, info){
   if(!v) return "";
@@ -2152,10 +2165,14 @@ function codeWheelSvg(current){
       '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+5).toFixed(1)+'" style="fill:'+col[1]+'">'+esc(c)+'</text></g>';
   }).join("");
   return '<svg class="code-wheel" viewBox="0 0 320 276" role="img" aria-label="五代碼相剋圖：'+
-    esc(CODE_CYCLE.join("剋"))+'，循環相剋">' +
+    esc(CODE_CYCLE.join("剋"))+'，循環相剋。用途：優越代碼傷害 +10%">' +
     '<defs><marker id="cwArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
     '<path d="M0 0L10 5L0 10z" fill="#8a929c"/></marker></defs>' +
-    arrows + circles + '</svg>';
+    arrows + circles +
+    '<g class="cw-center" aria-hidden="true">' +
+    '<text class="cw-center-k" x="163" y="121">用途</text>' +
+    '<text class="cw-center-v" x="160" y="142">優越代碼傷害</text>' +
+    '<text class="cw-center-n" x="160" y="165">+10%</text></g></svg>';
 }
 function squadInfoHtml(ch){
   var members=state.chars.filter(function(c){ return c.squad===ch.squad; });
@@ -2163,7 +2180,8 @@ function squadInfoHtml(ch){
   members.forEach(function(c){ if(c.maker && !seen[c.maker]){ seen[c.maker]=1; makers.push(c.maker); } });
   var ownedCount=members.filter(function(c){ return c.mine.owned; }).length;
   var logo=SQUAD_ICONS[ch.squad]
-    ? '<img class="squad-logo" src="'+esc(SQUAD_ICONS[ch.squad])+'" alt="'+esc(ch.squad)+' 部隊 Logo">'
+    ? '<span class="squad-logo-wrap"><img class="squad-logo" src="'+esc(SQUAD_ICONS[ch.squad])+
+      '" alt="'+esc(ch.squad)+' 部隊 Logo"></span>'
     : "";
   var meta='<span style="align-self:center;font-size:12.5px;font-weight:700;color:var(--muted)">隸屬企業</span>'+
     makers.map(function(m){ return makerTag(m); }).join("") +
@@ -2195,8 +2213,7 @@ function openInfo(kind){
       codeTag(ch.code)) +
       infoSec("五代碼相剋圖（箭頭指向被剋制的代碼）", codeWheelSvg(ch.code)) +
       infoKv([["剋制", sheetChip(CODE_BEATS[ch.code])+" 傷害 +10%"],
-              ["被剋制", sheetChip(CODE_WEAK[ch.code])],
-              ["相剋循環", esc(CODE_CYCLE.join(" → "))+" → 燃燒"]]);
+              ["被剋制", sheetChip(CODE_WEAK[ch.code])]]);
   }
   else if(kind==="weapon" && ch.weapon){
     var w=WEAPON_INFO[ch.weapon]||{};
