@@ -835,7 +835,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.20-3</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.20-4</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -2199,16 +2199,12 @@ function codeWheelSvg(current){
 }
 function squadInfoHtml(ch){
   var members=state.chars.filter(function(c){ return c.squad===ch.squad; });
-  var makers=[], seen={};
-  members.forEach(function(c){ if(c.maker && !seen[c.maker]){ seen[c.maker]=1; makers.push(c.maker); } });
   var ownedCount=members.filter(function(c){ return c.mine.owned; }).length;
   var logo=SQUAD_ICONS[ch.squad]
     ? '<span class="squad-logo-wrap"><img class="squad-logo" src="'+esc(SQUAD_ICONS[ch.squad])+
       '" alt="'+esc(ch.squad)+' 部隊 Logo"></span>'
     : "";
-  var meta='<span style="align-self:center;font-size:12.5px;font-weight:700;color:var(--muted)">隸屬企業</span>'+
-    makers.map(function(m){ return makerTag(m); }).join("") +
-    '<span class="tag">成員 '+members.length+' 名</span>' +
+  var meta='<span class="tag">成員 '+members.length+' 名</span>' +
     '<span class="tag">已取得 '+ownedCount+' / '+members.length+'</span>';
   var cards=members.map(function(m){
     var src=displayImg(m);
