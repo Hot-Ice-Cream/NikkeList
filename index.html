@@ -225,14 +225,30 @@ table.cmp .sheet-chip{font-size:16px;padding:3px 12px}
 /* ---------- 列表模式：一列一隻，欄位對齊好掃描比較 ----------
    評價／角色（小頭像＋名稱）／戰力／突破星星／技能1・2・爆裂等級／
    裝備四件／詞條狀態與差距／收藏品；沿用同一組篩選與排序，點一列進詳情。
-   手機藏次要欄位（裝備、收藏品、詞條明細），不做橫向捲動。 */
-.listwrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+   欄位全保留不藏：表格固定最小寬，容器可左右拖動／橫向捲動
+   （觸控原生滑、滑鼠按住拖，JS 在下方），直屏也看得到右邊全部欄位；
+   評價＋角色兩欄 sticky 固定在左邊，拖到右邊也知道是哪一隻。 */
+.listwrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;cursor:grab;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  scrollbar-color:color-mix(in srgb,var(--muted) 55%,transparent) transparent}
+.listwrap::-webkit-scrollbar{height:10px}
+.listwrap::-webkit-scrollbar-track{background:transparent}
+.listwrap::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px;
+  border:2px solid var(--panel);
+  background:color-mix(in srgb,var(--muted) 55%,transparent)}
+.listwrap.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+.listwrap.dragging *{cursor:grabbing!important}
+.listwrap img{-webkit-user-drag:none;user-select:none}
 .listwrap .empty{padding:56px 16px}
-table.roster{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
-table.roster col.c-tier{width:6%}table.roster col.c-char{width:18.5%}
-table.roster col.c-power{width:8%}table.roster col.c-bt{width:6.5%}
-table.roster col.c-skill{width:6%}table.roster col.c-equip{width:5.25%}
-table.roster col.c-lines{width:13%}table.roster col.c-collect{width:9%}
+/* border-collapse:separate＋spacing 0：sticky 固定欄的底線才不會在捲動時消失 */
+table.roster{width:100%;min-width:1232px;border-collapse:separate;border-spacing:0;
+  font-size:14px;table-layout:fixed}
+table.roster col.c-tier{width:94px}table.roster col.c-char{width:198px}
+table.roster col.c-power{width:94px}table.roster col.c-bt{width:84px}
+table.roster col.c-skill{width:70px}table.roster col.c-equip{width:74px}
+table.roster col.c-lines{width:144px}table.roster col.c-collect{width:112px}
 table.roster th,table.roster td{padding:8px 9px;text-align:center;vertical-align:middle;
   border-bottom:1px solid var(--line)}
 table.roster thead th{background:var(--panel2);color:var(--muted);font-size:12px;
@@ -249,6 +265,21 @@ table.roster tbody tr:focus-visible{outline:3px solid var(--accent);outline-offs
 @media (prefers-reduced-motion:reduce){
   .grid-anim table.roster tbody tr{animation:none}}
 table.roster .c-char{text-align:left}
+/* 評價＋角色固定左邊：left 對齊欄寬（評價 94px、角色接在其右），
+   底色要不透明跟著列走（奇偶列／hover／表頭），捲動時右邊欄位從底下穿過去；
+   捲離左緣後角色欄右側加陰影，暗示左邊是固定欄（.scrolled 由 JS 切換） */
+table.roster th.c-tier,table.roster td.c-tier{position:sticky;left:0;z-index:2}
+table.roster th.c-char,table.roster td.c-char{position:sticky;left:94px;z-index:2}
+table.roster thead th.c-tier,table.roster thead th.c-char{z-index:3}
+table.roster td.c-tier,table.roster td.c-char{background:var(--panel)}
+table.roster tbody tr:nth-child(even) td.c-tier,
+table.roster tbody tr:nth-child(even) td.c-char{background:var(--panel2)}
+@media (hover:hover){
+  table.roster tbody tr:hover td.c-tier,
+  table.roster tbody tr:hover td.c-char{background:var(--warn-bg)}}
+.listwrap.scrolled table.roster th.c-char,
+.listwrap.scrolled table.roster td.c-char{
+  box-shadow:12px 0 12px -12px rgba(10,12,15,.45)}
 .roster-char{display:flex;align-items:center;gap:10px;min-width:0}
 .roster-avatar{flex:none;width:44px;height:51px;border-radius:8px;overflow:hidden;
   background:var(--panel2);position:relative}
@@ -262,7 +293,8 @@ tr.notowned .roster-avatar img{filter:grayscale(.85);opacity:.72}
 .roster-name .sub{display:block;font-size:12px;color:var(--muted);line-height:1.35;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 tr.notowned .roster-name .nm{color:var(--muted)}
-table.roster .tier{position:static;display:inline-block;box-shadow:none;white-space:nowrap}
+table.roster .tier{position:static;display:inline-block;box-shadow:none;white-space:nowrap;
+  padding:2px 7px}
 .roster-power{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-size:20px;
   font-weight:700;line-height:1.1;white-space:nowrap}
 .roster-power.none{color:var(--muted);font-size:15px}
@@ -281,44 +313,25 @@ table.roster .sheet-chip{font-size:13px;padding:1px 8px}
 table.roster .pill{white-space:nowrap}
 table.roster .c-lines .roster-sub,table.roster .c-collect .roster-sub{
   white-space:normal;line-height:1.4}
-@media (max-width:1080px){
-  table.roster .c-collect{display:none}
-  table.roster col.c-tier{width:6.5%}table.roster col.c-char{width:20%}
-  table.roster col.c-power{width:8.5%}table.roster col.c-bt{width:7%}
-  table.roster col.c-skill{width:6.5%}table.roster col.c-equip{width:5.75%}
-  table.roster col.c-lines{width:14.5%}
-}
-@media (max-width:900px){
-  table.roster .c-equip{display:none}
-  table.roster col.c-tier{width:8%}table.roster col.c-char{width:23%}
-  table.roster col.c-power{width:10.5%}table.roster col.c-bt{width:8.5%}
-  table.roster col.c-skill{width:7.5%}table.roster col.c-lines{width:27.5%}
-  table.roster th,table.roster td{padding:8px 7px}
-}
+/* 窄螢幕不藏欄位，改整體收窄欄寬＋字級，左右拖動看全部；
+   固定欄（評價 76＋角色 152）收窄後，右邊還留得下約一欄半的預覽 */
 @media (max-width:680px){
-  table.roster .c-lines{display:none}
-  table.roster col.c-tier{width:10%}table.roster col.c-char{width:28%}
-  table.roster col.c-power{width:13%}table.roster col.c-bt{width:10%}
-  table.roster col.c-skill{width:13%}
-  .roster-avatar{width:38px;height:44px}
-  .roster-name .sub{display:none}
-  .lv-chip{min-width:40px;font-size:15px;padding:2px 5px}
+  table.roster{min-width:1118px}
+  table.roster col.c-tier{width:76px}table.roster col.c-char{width:152px}
+  table.roster col.c-power{width:88px}table.roster col.c-bt{width:78px}
+  table.roster col.c-skill{width:66px}table.roster col.c-equip{width:70px}
+  table.roster col.c-lines{width:138px}table.roster col.c-collect{width:108px}
+  table.roster th.c-char,table.roster td.c-char{left:76px}
   table.roster th,table.roster td{padding:7px 5px}
+  table.roster .tier{padding:2px 5px;font-size:13.5px}
+  .roster-avatar{width:37px;height:43px}
+  .roster-char{gap:8px}
+  .roster-name .nm{font-size:14px}
+  .roster-name .sub{font-size:11px}
+  .roster-power{font-size:18px}
+  .lv-chip{min-width:42px;font-size:15px;padding:2px 5px}
+  table.roster .sheet-chip{font-size:12.5px;padding:1px 6px}
   .viewtoggle button{padding:6px 11px}
-}
-@media (max-width:430px){
-  table.roster .c-bt{display:none}
-  table.roster col.c-tier{width:14.5%}table.roster col.c-char{width:35%}
-  table.roster col.c-power{width:17%}table.roster col.c-skill{width:11.16%}
-  table.roster th,table.roster td{padding:7px 3px}
-  table.roster .tier{padding:2px 6px;font-size:14px}
-  .roster-avatar{width:32px;height:37px}
-  .roster-char{gap:7px}
-  .roster-name .nm{font-size:13.5px}
-  .roster-power{font-size:17px}
-  .lv-chip{min-width:30px;font-size:15px;padding:2px 3px}
-  .lv-chip .lv-pre{display:none}
-  .roster-sub.rec-sub{display:none}
 }
 
 /* ---------- detail overlay ---------- */
@@ -954,7 +967,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.21-1</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.21-2</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1952,6 +1965,7 @@ function renderGrid(animate){
   var grid = document.getElementById("grid");
   syncViewToggle();
   grid.className = (state.view==="list" ? "listwrap" : "grid") + (animate ? " grid-anim" : "");
+  if(state.view==="list" && grid.scrollLeft > 2) grid.classList.add("scrolled");
   if(!list.length){
     grid.innerHTML = '<div class="empty">沒有符合條件的角色，換個關鍵字或清除篩選試試。</div>';
     return;
@@ -3935,7 +3949,39 @@ document.getElementById("selects").addEventListener("change", function(e){
     renderGrid(true);
   }
 });
-document.getElementById("grid").addEventListener("click", function(e){
+/* 列表模式左右拖動：觸控原生橫向滑；滑鼠／觸控筆按住拖拉捲動，
+   拖過門檻就不觸發進詳情的點擊（同評價膠囊列的做法）。
+   捲離左緣時加 .scrolled，讓固定欄右側出現陰影 */
+var gridEl = document.getElementById("grid");
+var listDrag = null, listDragged = false;
+gridEl.addEventListener("scroll", function(){
+  gridEl.classList.toggle("scrolled", gridEl.scrollLeft > 2);
+});
+gridEl.addEventListener("pointerdown", function(e){
+  if(!gridEl.classList.contains("listwrap")) return;
+  if(e.pointerType === "touch" || e.button !== 0) return;
+  listDrag = {x:e.clientX, left:gridEl.scrollLeft};
+  listDragged = false;
+});
+window.addEventListener("pointermove", function(e){
+  if(!listDrag) return;
+  var dx = e.clientX - listDrag.x;
+  if(Math.abs(dx) > 4){ listDragged = true; gridEl.classList.add("dragging"); }
+  if(listDragged) gridEl.scrollLeft = listDrag.left - dx;
+});
+function endListDrag(){
+  if(!listDrag) return;
+  listDrag = null;
+  gridEl.classList.remove("dragging");
+  if(listDragged) setTimeout(function(){ listDragged = false; }, 0);
+}
+window.addEventListener("pointerup", endListDrag);
+window.addEventListener("pointercancel", endListDrag);
+gridEl.addEventListener("dragstart", function(e){
+  if(gridEl.classList.contains("listwrap")) e.preventDefault();
+});
+gridEl.addEventListener("click", function(e){
+  if(listDragged){ listDragged = false; return; }
   var card = e.target.closest("[data-name]");
   if(card) openDetail(card.getAttribute("data-name"));
 });
