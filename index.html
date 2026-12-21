@@ -924,6 +924,25 @@ table.cmp .skillbar-wrap{padding-top:8px}
   .info-body{padding:13px 13px 15px}
   .member-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 }
+.langtoggle{display:inline-flex;border:1px solid #4a5058;border-radius:8px;overflow:hidden;flex:none}
+.langtoggle button{background:transparent;border:none;color:#c8ccd2;min-height:36px;padding:4px 12px;font-size:13px;font-weight:700}
+.langtoggle button+button{border-left:1px solid #4a5058}
+.langtoggle button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.langtoggle button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 英文模式列表欄位加寬（評價／角色／詞條／收藏品英文較長），固定欄 left 同步 */
+html[lang="en"] table.roster{min-width:1420px}
+html[lang="en"] table.roster col.c-tier{width:124px}html[lang="en"] table.roster col.c-char{width:232px}
+html[lang="en"] table.roster col.c-power{width:96px}html[lang="en"] table.roster col.c-bt{width:92px}
+html[lang="en"] table.roster col.c-skill{width:76px}html[lang="en"] table.roster col.c-equip{width:86px}
+html[lang="en"] table.roster col.c-lines{width:176px}html[lang="en"] table.roster col.c-collect{width:156px}
+html[lang="en"] table.roster th.c-char,html[lang="en"] table.roster td.c-char{left:124px}
+html[lang="en"] .card-skill .lb{width:36px}
+@media (max-width:680px){
+  html[lang="en"] .tab{padding:8px 11px;font-size:14px}
+  html[lang="en"] table.roster{min-width:1320px}
+  html[lang="en"] table.roster col.c-tier{width:108px}html[lang="en"] table.roster col.c-char{width:196px}
+  html[lang="en"] table.roster th.c-char,html[lang="en"] table.roster td.c-char{left:108px}
+}
 /* 版本號：右下角低調小字，方便確認更新了沒；每次建置遞增（改下面 HTML 的文字） */
 .version-badge{position:fixed;right:10px;z-index:90;pointer-events:none;
   bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);
@@ -936,7 +955,7 @@ table.cmp .skillbar-wrap{padding-top:8px}
 <header class="topbar">
   <div class="topbar-in">
     <div class="stats" id="stats"></div>
-    <div class="sync"><span class="dot" id="syncDot"></span><span id="syncText">正在抓最新資料…</span>
+    <div class="sync"><div class="langtoggle" id="langToggle" role="group" aria-label="語言"><button type="button" data-lang="zh" aria-pressed="true">中</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div><span class="dot" id="syncDot"></span><span id="syncText">正在抓最新資料…</span>
       <button type="button" id="refreshBtn">重新抓取</button></div>
   </div>
 </header>
@@ -956,19 +975,19 @@ table.cmp .skillbar-wrap{padding-top:8px}
     <p class="resultline" id="resultLine"></p>
     <div class="viewtoggle" id="viewToggle" role="group" aria-label="顯示模式">
       <button type="button" data-view="card" aria-pressed="true" title="卡片模式">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>卡片</button>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span id="viewCardLabel">卡片</span></button>
       <button type="button" data-view="list" aria-pressed="false" title="列表模式">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>列表</button>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg><span id="viewListLabel">列表</span></button>
     </div>
   </div>
   <main class="grid" id="grid" aria-live="polite"></main>
-  <footer>
+  <footer id="footerText">
     圖鑑推薦來自 LimoBot（經「冰淇淋妮姬列表」角色清單分頁同步），練度與戰力來自同一張表的已取得／未取得／詞條分頁；開啟頁面時會嘗試抓最新資料，抓不到時顯示頁面內快照（<span id="snapshotAt"></span>）。
     技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）；武器數值與爆裂冷卻來自國際版 Fandom 技能表（與 BlaBlaLink 原生表核對）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖後下半 UI 下滑退場、立繪框在版面內展開顯示全身／動態立繪，來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），立繪框下方可切換造型預覽、點立繪播放互動動畫（雙型態角色點一下播變身動畫切換型態、再點一下切回）、左上箭頭返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。詳情頁上方分類標籤皆可點選看說明，部隊介紹文為官方繁中（BlaBlaLink 原生表）。
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.21-3</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.21-4</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1284,21 +1303,21 @@ function ownedStyle(v){
 }
 /* 有色票的值顯示成色票標籤；沒有的（部隊等）維持一般文字 */
 function sheetChip(v, label){
-  if(!v) return esc(label||"—");
-  if(!SHEET_COLORS[v]) return esc(label||v);
-  return '<span class="sheet-chip"'+sheetStyle(v)+'>'+esc(label||v)+'</span>';
+  if(!v) return esc(tr(label||"—"));
+  if(!SHEET_COLORS[v]) return esc(tr(label||v));
+  return '<span class="sheet-chip"'+sheetStyle(v)+'>'+esc(tr(label||v))+'</span>';
 }
 /* 詳情頁標籤帶 info 參數時變成按鈕，點了跳分類說明彈窗（openInfo） */
 function tagOpen(cls, style, info, label){
   if(!info) return '<span class="'+cls+'"'+style+'>';
   return '<button type="button" class="'+cls+'"'+style+' data-info="'+info+
-    '" aria-haspopup="dialog" title="查看'+label+'說明">';
+    '" aria-haspopup="dialog" title="'+L("查看"+label+"說明","View "+tr(label)+" info")+'">';
 }
 function tagClose(info){ return info ? '</button>' : '</span>'; }
 function sheetTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, info==="tier"?"評價":"類型")+
-    esc(v)+tagClose(info);
+    esc(tr(v))+tagClose(info);
 }
 /* 極限突破圖標（名稱後、總覽、收藏品欄共用）：未取得灰標籤；
    0～3 星照 Shifty Pad 四角星：☆☆☆ 三灰、★☆☆ 一金兩灰、★★☆ 兩金一灰、
@@ -1306,14 +1325,14 @@ function sheetTag(v, info){
    （黑圈白數字，x01 顯示 1…x06 顯示 6，MAX 顯示 MAX） */
 function breakthroughHtml(mine){
   if(!mine || !mine.owned)
-    return '<span class="tag sheet bt-tag"'+ownedStyle("未取得")+'>未取得</span>';
+    return '<span class="tag sheet bt-tag"'+ownedStyle("未取得")+'>'+L("未取得","Not owned")+'</span>';
   var bt = mine.breakthrough || "☆☆☆";
   var gold = '<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmU4NzMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNDUiIHN0b3AtY29sb3I9IiNmZmM2MWEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZjI4YzAwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8IS0tIOerr+ato+WwjeeoseeahOWumOaWueWbm+inkuaYn++8muWbm+WwluWcqOinkuiQveOAgeWbm+mCiuWQkeWFp+WHue+8jOW3puWPs+S4iuS4i+WujOWFqOWwjeeosSAtLT4KICA8cGF0aCBkPSJNNiA2IEw1MCAzMSBMOTQgNiBMNjkgNTAgTDk0IDk0IEw1MCA2OSBMNiA5NCBMMzEgNTAgWiIKICAgICAgICBmaWxsPSJ1cmwoI2cpIiBzdHJva2U9IiM4YTVhMDAiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMyAxMyBMNTAgMzMgTDUwIDY3IEwxMyA4NyBMMzMgNTAgWiIgZmlsbD0iI2ZmZjNiMCIgb3BhY2l0eT0iLjI4Ii8+Cjwvc3ZnPgo=" alt="" draggable="false">';
   var gray = '<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNkM2Q5ZTEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNDUiIHN0b3AtY29sb3I9IiM5YWEzYWUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNmU3Nzg0Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8IS0tIOerr+ato+WwjeeoseeahOWumOaWueWbm+inkuaYn++8iOeBsO+8ie+8muiIh+mHkeaYn+WQjOW9ou+8jOW3puWPs+S4iuS4i+WujOWFqOWwjeeosSAtLT4KICA8cGF0aCBkPSJNNiA2IEw1MCAzMSBMOTQgNiBMNjkgNTAgTDk0IDk0IEw1MCA2OSBMNiA5NCBMMzEgNTAgWiIKICAgICAgICBmaWxsPSJ1cmwoI2cpIiBzdHJva2U9IiM0YjUyNWIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xMyAxMyBMNTAgMzMgTDUwIDY3IEwxMyA4NyBMMzMgNTAgWiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iLjIyIi8+Cjwvc3ZnPgo=" alt="" draggable="false">';
   var m = /^x0?([1-9])$/i.exec(bt);
   if(m || bt === "MAX"){
     var label = bt === "MAX" ? "MAX" : m[1];
-    var full = bt === "MAX" ? "核心突破 MAX" : "核心突破 x0"+m[1];
+    var full = bt === "MAX" ? L("核心突破 MAX","Core Break MAX") : L("核心突破 x0","Core Break x0")+m[1];
     return '<span class="bt-core" title="'+full+'" aria-label="'+full+'">' +
       '<span class="bt-stars" aria-hidden="true">'+gold+gold+gold+'</span>' +
       '<span class="bt-badge'+(bt==="MAX"?" max":"")+'" aria-hidden="true">' +
@@ -1322,16 +1341,16 @@ function breakthroughHtml(mine){
   }
   if(/^[★☆]{3}$/.test(bt)){
     var stars = bt.split("").map(function(ch){ return ch === "★" ? gold : gray; }).join("");
-    return '<span class="bt-core" title="極限突破 '+esc(bt)+'" aria-label="極限突破 '+esc(bt)+'">' +
+    return '<span class="bt-core" title="'+L("極限突破 ","Limit Break ")+esc(bt)+'" aria-label="'+L("極限突破 ","Limit Break ")+esc(bt)+'">' +
       '<span class="bt-stars" aria-hidden="true">'+stars+'</span></span>';
   }
   return '<span class="tag'+(SHEET_COLORS[bt]?" sheet":"")+' bt-tag"'+sheetStyle(bt)+
-    ' title="極限突破 '+esc(bt)+'">'+esc(bt)+'</span>';
+    ' title="'+L("極限突破 ","Limit Break ")+esc(bt)+'">'+esc(bt)+'</span>';
 }
 function breakthroughLabel(mine){
-  if(!mine || !mine.owned) return "未取得";
+  if(!mine || !mine.owned) return L("未取得","Not owned");
   var bt = mine.breakthrough || "☆☆☆";
-  return /^x/i.test(bt) || bt === "MAX" ? "核心突破 "+bt : "極限突破 "+bt;
+  return /^x/i.test(bt) || bt === "MAX" ? L("核心突破 ","Core Break ")+bt : L("極限突破 ","Limit Break ")+bt;
 }
 /* 代碼／槍種／企業圖標：國際版 Fandom 的 Code / Weapon / Manufacturer icon。
    代碼圖標已下載到 assets/（深色六角底＋屬性色圖案，在代碼粉彩底上看得清楚）；
@@ -1379,22 +1398,22 @@ function iconImg(url, cls){
 function codeTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, "代碼")+
-    iconImg(CODE_ICONS[v],"code-icon")+esc(v)+tagClose(info);
+    iconImg(CODE_ICONS[v],"code-icon")+esc(tr(v))+tagClose(info);
 }
 function weaponTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, "武器")+
-    iconImg(WEAPON_ICONS[v],"weapon-icon")+esc(v)+tagClose(info);
+    iconImg(WEAPON_ICONS[v],"weapon-icon")+esc(tr(v))+tagClose(info);
 }
 function makerTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, "企業")+
-    iconImg(MAKER_ICONS[v],"maker-icon")+'<span class="maker-name">'+esc(v)+'</span>'+tagClose(info);
+    iconImg(MAKER_ICONS[v],"maker-icon")+'<span class="maker-name">'+esc(tr(v))+'</span>'+tagClose(info);
 }
 function typeTag(v, info){
   if(!v) return "";
   return tagOpen("tag"+(SHEET_COLORS[v]?" sheet":""), sheetStyle(v), info, "類型")+
-    iconImg(TYPE_ICONS[v],"type-icon")+esc(v)+tagClose(info);
+    iconImg(TYPE_ICONS[v],"type-icon")+esc(tr(v))+tagClose(info);
 }
 /* 部隊 logo（中文部隊名 → 去背圖）：英文對照依角色所屬部隊核對，
    如反擊部隊=Counters、特種部隊=Absolute、墨堤斯部隊=Matis、生命補藥部隊=Nepenthe(Life Tonic) */
@@ -1429,7 +1448,7 @@ var SQUAD_ICONS = {
 function squadTag(v, info){
   if(!v) return "";
   return tagOpen("tag squad-tag", "", info, "部隊")+
-    iconImg(SQUAD_ICONS[v],"squad-icon")+esc(v)+tagClose(info);
+    iconImg(SQUAD_ICONS[v],"squad-icon")+esc(tr(v))+tagClose(info);
 }
 /* 篩選下拉選項順序：照使用者表格的下拉選單排序 */
 var OPTION_ORDER = {
@@ -1440,6 +1459,214 @@ var OPTION_ORDER = {
   maker: ["極樂淨土","米西利斯","泰特拉","朝聖者","反常","極樂淨土「超標準」","米西利斯「超標準」","泰特拉「超標準」"]
 };
 
+/* ---------------- i18n（中／EN） ----------------
+   中文為主；英文模式把全部介面文字換英文，角色名用已建英文名（META 的 en），
+   技能說明／備註／珍藏品名／造型名等內容文字維持原文。
+   語言選擇記在網址 hash（英文 #en、#en/list、#en/char/名稱[/stand]），
+   不用外部儲存（公開連結曾被擋）；重新整理、分享連結都維持。 */
+var LANG = "zh";
+function L(zh, en){ return LANG === "en" ? en : zh; }
+var EN_LABELS = {
+  "全部":"All", "已取得":"Owned", "未取得":"Not owned",
+  "T1輔助":"T1 Support", "T2輔助":"T2 Support", "特化輔助":"Specialist Support",
+  "可練":"Viable", "退役":"Retired",
+  "燃燒":"Fire", "水冷":"Water", "風壓":"Wind", "電擊":"Electric", "鐵甲":"Iron",
+  "步槍":"Assault Rifle", "衝鋒槍":"Submachine Gun", "霰彈槍":"Shotgun",
+  "狙擊步槍":"Sniper Rifle", "機槍":"Machine Gun", "發射器":"Rocket Launcher",
+  "火力型":"Attacker", "防禦型":"Defender", "輔助型":"Supporter",
+  "極樂淨土":"Elysion", "米西利斯":"Missilis", "泰特拉":"Tetra",
+  "朝聖者":"Pilgrim", "反常":"Abnormal",
+  "極樂淨土「超標準」":"Elysion Overspec", "米西利斯「超標準」":"Missilis Overspec",
+  "泰特拉「超標準」":"Tetra Overspec",
+  "Ｉ":"I", "ＩＩ":"II", "ＩＩＩ":"III", "Ʌ":"Λ",
+  "優越":"Elemental", "命中":"Hit Rate", "彈匣":"Max Ammo", "攻擊":"ATK",
+  "蓄傷":"Charge DMG", "蓄速":"Charge Speed", "爆率":"Crit Rate",
+  "爆傷":"Crit DMG", "防禦":"DEF",
+  "頭盔":"Helmet", "胸甲":"Chest", "護臂":"Arm", "鞋子":"Leg",
+  "頭":"Head", "甲":"Chest", "手":"Arm", "鞋":"Leg",
+  "無":"None", "穿戴":"Equipped", "任意":"Any",
+  "評價":"Tier", "代碼":"Code", "武器":"Weapon", "類型":"Class",
+  "企業":"Manufacturer", "部隊":"Squad", "爆裂":"Burst", "戰力":"CP",
+  "技能1":"Skill 1", "技能2":"Skill 2", "爆裂技能":"Burst Skill",
+  "收藏品":"Collection Item", "珍藏品":"Favorite Item",
+  "極限突破":"Limit Break", "核心突破":"Core Break",
+  "777部隊":"777", "三角部隊":"Triangle", "倒帶部隊":"Rewind",
+  "偵查者部隊":"The Scouts", "克重部隊":"Heavy Gram", "六翼天使部隊":"Seraphim",
+  "協議部隊":"Protocol", "危險席部隊":"Perilous Siege", "反擊部隊":"Counters",
+  "召回釋放部隊":"Recall & Release", "咖啡廳甜心部隊":"Café Sweety",
+  "墨堤斯部隊":"Matis", "外來者部隊":"Exotic", "外界部隊":"Extrinsic",
+  "大師之手部隊":"Master Hand", "女神戰隊-方舟遊俠":"Ark Rangers",
+  "女神部隊":"Goddess", "孵化器部隊":"Incubator", "學術界部隊":"Academia",
+  "宙斯盾部隊":"Aegis", "寄葉":"YoRHa", "專屬女僕部隊":"Maid For You",
+  "小加農砲部隊":"Carronades", "心之怪盜團":"Phantom Thieves",
+  "快樂動物園部隊":"Happy Zoo", "惡魔獵人":"Devil Hunters",
+  "愛蜜莉雅陣營":"Emilia Camp", "校園社團部隊":"School Circle",
+  "植物園部隊":"Botanic Garden", "無極限部隊":"Unlimited",
+  "無限軌道部隊":"Infinity Rail", "熱銷如潮部隊":"Best Seller",
+  "特種部隊":"Absolute", "生命補藥部隊":"Nepenthe", "異端者":"Heretic",
+  "白騎士部隊":"White Knight", "監督者部隊":"Overseer",
+  "真善美部隊":"Real Kindness", "秘幕秩序部隊":"Veiled Order",
+  "第七騰空小隊":"7th Airborne Squad", "第二騰空小隊":"2nd Airborne Squad",
+  "繼承者部隊":"Inherit", "耀眼珍珠部隊":"Dazzling Pearl",
+  "自稱特別搜查隊":"Investigation Team", "莉可莉可咖啡廳":"Café LycoReco",
+  "警備衛士部隊":"Wardress", "超地平線部隊":"Over the Horizon",
+  "達蘭特部隊":"Talentum", "遠古故事部隊":"Old Tales", "開拓者部隊":"Pioneer",
+  "電力衝擊部隊":"Electric Shock", "非凡工具部隊":"Mighty Tools",
+  "食用油部隊":"Cooking Oil", "首席女歌手部隊":"Prima Donna",
+  "黑道女王部隊":"Underworld Queen"
+};
+function tr(v){
+  if(LANG !== "en" || v == null) return v;
+  var s = String(v);
+  if(EN_LABELS[s]) return EN_LABELS[s];
+  if(s.indexOf("珍藏品") >= 0) return s.replace("珍藏品", "Favorite Item");
+  return s;
+}
+function dispName(c){ return (LANG === "en" && c.en) ? c.en : c.name; }
+function subName(c){
+  return LANG === "en" ? (c.nick || "") : [c.nick, c.en].filter(Boolean).join(" · ");
+}
+var CUBE_EN = {"分攤":"Damage Share","換彈":"Reload","補彈":"Ammo Refill",
+  "蓄速":"Charge Speed","真傷":"True Damage","穿透":"Pierce","零件":"Parts","體力":"HP"};
+function cubeText(v){
+  if(!v) return "—";
+  if(LANG !== "en") return v;
+  return v.split(",").map(function(s){
+    s = s.trim(); return CUBE_EN[s] || s;
+  }).join(", ");
+}
+function fireRateText(s){
+  if(!s || LANG !== "en") return s;
+  return s.replace("預熱後最高 ", "Up to ").replace("約 ", "~")
+    .replace("（比一般步槍慢）", " (slower than a standard AR)")
+    .replace("（雙持）", " (dual-wield)")
+    .replace(/（(\d+) 顆彈丸）/, " ($1 pellets)")
+    .replace(" 發／秒", " shots/s");
+}
+/* hash 路由：中文 #/list、#/char/名稱[/stand]；英文加 en 前綴 #en/list 等 */
+function parseRoute(hash){
+  var h = String(hash || ""), lang = "zh", rest = "";
+  var m = /^#en(?:\/(.*))?$/.exec(h);
+  if(m){ lang = "en"; rest = m[1] || ""; }
+  else { m = /^#\/(.*)$/.exec(h); rest = m ? m[1] : ""; }
+  var cm = /^char\/(.+?)(\/stand)?$/.exec(rest);
+  return { lang: lang, view: rest === "list" ? "list" : "card",
+    char: cm ? decodeURIComponent(cm[1]) : null, stand: !!(cm && cm[2]) };
+}
+function hashFor(route){
+  if(!route) return LANG === "en" ? "#en" : "";
+  return (LANG === "en" ? "#en/" : "#/") + route;
+}
+function routeOfHash(hash){
+  var r = parseRoute(hash);
+  if(r.char) return "char/" + encodeURIComponent(r.char) + (r.stand ? "/stand" : "");
+  return r.view === "list" ? "list" : "";
+}
+var infoKind = null;      /* 說明彈窗目前種類，切語言時重繪 */
+var lbCurrent = null;     /* 全身模式目前 {ch, opt}，切語言時更新標題列 */
+var lbStatusPair = ["", ""]; /* 全身模式狀態文字 [中, 英] */
+var syncState = { kind: "", zh: "正在抓最新資料…", en: "Fetching latest data…" };
+var FOOTER_ZH = null;
+var FOOTER_EN = "Tier recommendations come from LimoBot (synced via the \u201CIce Cream Nikke List\u201D catalog tab); investment and CP come from the Owned / Not Owned / Lines tabs of the same sheet. The page tries to fetch the latest data on open and falls back to the built-in snapshot (<span id=\"snapshotAt\"></span>). " +
+  "Skill descriptions are at skill level 10, from the ArenaDoro Chinese guide (matching in-game text; kept in Chinese in English mode); weapon stats and Burst cooldowns come from the international Fandom skill tables (cross-checked with BlaBlaLink). Character card images (including the currently worn costume) come from the <a href=\"https://nikke-goddess-of-victory-international.fandom.com/wiki/Home\" target=\"_blank\" rel=\"noopener\">international Fandom wiki</a>. Tapping the portrait on the detail page slides the lower UI away and expands the full-body / animated standee in place, using Shifty Pad (BlaBlaLink) game assets (Fandom full-body art as fallback); below the standee you can switch costume previews, tap the standee to play its interaction animation (dual-form characters transform on tap and switch back on the next tap), and use the top-left arrow to return. Squad logos are in-game Squad Info art, cropped and de-backgrounded from a <a href=\"https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/\" target=\"_blank\" rel=\"noopener\">Reddit album</a>; collab squads have no logo yet and stay text-only. The category tags at the top of the detail page are tappable for explanations; squad descriptions are the official Traditional Chinese text (BlaBlaLink), translated here in English mode.";
+function costumeOptName(o){
+  if(o.fav) return L("珍藏品桌布", "Favorite Item Wallpaper");
+  if(!o.costumeId) return L("預設", "Default");
+  if(o.name === "目前造型") return L("目前造型", "Current Costume");
+  return o.name;
+}
+function applyStaticLang(){
+  document.documentElement.lang = LANG === "en" ? "en" : "zh-Hant";
+  document.title = L("妮姬圖鑑與練度比較", "NIKKE Catalog & Investment Comparison");
+  var q = document.getElementById("search");
+  q.placeholder = L("搜尋名稱、暱稱或英文名", "Search name, nickname, or English name");
+  q.setAttribute("aria-label", q.placeholder);
+  document.querySelector(".controls").setAttribute("aria-label", L("篩選", "Filters"));
+  document.getElementById("tierChips").setAttribute("aria-label", L("依評價篩選", "Filter by tier"));
+  var vt = document.getElementById("viewToggle");
+  vt.setAttribute("aria-label", L("顯示模式", "View mode"));
+  vt.querySelector('[data-view="card"]').title = L("卡片模式", "Card view");
+  vt.querySelector('[data-view="list"]').title = L("列表模式", "List view");
+  document.getElementById("viewCardLabel").textContent = L("卡片", "Cards");
+  document.getElementById("viewListLabel").textContent = L("列表", "List");
+  Array.prototype.forEach.call(document.querySelectorAll("#langToggle [data-lang]"), function(b){
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === LANG));
+  });
+  document.getElementById("langToggle").setAttribute("aria-label", L("語言", "Language"));
+  var footer = document.getElementById("footerText");
+  if(FOOTER_ZH == null) FOOTER_ZH = footer.innerHTML;
+  footer.innerHTML = LANG === "en" ? FOOTER_EN : FOOTER_ZH;
+  document.getElementById("snapshotAt").textContent = SNAPSHOT_AT;
+  document.querySelector(".version-badge").setAttribute("aria-label", L("網站版本", "Site version"));
+  document.getElementById("infoClose").setAttribute("aria-label", L("關閉說明", "Close info"));
+  document.getElementById("overlay").setAttribute("aria-label", L("角色詳情", "Character details"));
+  var back = document.getElementById("backBtn");
+  back.setAttribute("aria-label", L("返回圖鑑", "Back to catalog"));
+  back.title = back.getAttribute("aria-label");
+  if(!state.current){
+    [["detailPrev", "上一位角色", "Previous character"],
+     ["detailNext", "下一位角色", "Next character"]].forEach(function(d){
+      var b = document.getElementById(d[0]);
+      b.setAttribute("aria-label", L(d[1], d[2])); b.title = L(d[1], d[2]);
+    });
+  }
+  document.getElementById("lightbox").setAttribute("aria-label", L("全身照", "Full-body standee"));
+  var lbc = document.getElementById("lbClose");
+  lbc.setAttribute("aria-label", L("返回角色詳情", "Back to character details"));
+  lbc.title = lbc.getAttribute("aria-label");
+  document.getElementById("lbSwitch").setAttribute("aria-label",
+    L("切換造型預覽", "Switch costume preview"));
+  renderSyncText();
+}
+function renderSyncText(){
+  document.getElementById("syncDot").className = "dot" + (syncState.kind ? " " + syncState.kind : "");
+  document.getElementById("syncText").textContent = L(syncState.zh, syncState.en);
+  var btn = document.getElementById("refreshBtn");
+  btn.disabled = !syncState.kind;
+  btn.textContent = syncState.kind ? L("重新抓取", "Refresh") : L("抓取中…", "Fetching…");
+}
+function setLang(lang, push){
+  if(lang === LANG) { applyStaticLang(); return; }
+  LANG = lang;
+  var route = routeOfHash(location.hash);
+  var h = hashFor(route);
+  if(push) history.pushState(null, "", h || location.pathname + location.search);
+  else history.replaceState(null, "", h || location.pathname + location.search);
+  applyStaticLang();
+  if(state.chars.length){
+    renderStats(); renderTierChips(); renderSelects(); renderGrid();
+  }
+  if(state.current && !document.getElementById("overlay").hidden){
+    var ov = document.getElementById("overlay"), st = ov.scrollTop;
+    renderDetail(); markLoadedImages(); ov.scrollTop = st;
+  }
+  if(infoKind && !document.getElementById("infoModal").hidden){
+    var card = document.querySelector(".info-card"), ist = card ? card.scrollTop : 0;
+    openInfo(infoKind, true);
+    if(card) card.scrollTop = ist;
+  }
+  if(lbCurrent && !document.getElementById("lightbox").hidden){
+    document.getElementById("lbCaption").textContent = lbCaptionText(lbCurrent.ch, lbCurrent.opt);
+    document.getElementById("lbStatus").textContent = L(lbStatusPair[0], lbStatusPair[1]);
+    lbSyncStageTap();
+    Array.prototype.forEach.call(
+      document.querySelectorAll("#lbSwitchIn .lb-opt"), function(btn){
+        var o = lbCurrent.opts && lbCurrent.opts.filter(function(x){
+          return x.costumeId === btn.getAttribute("data-costume");
+        })[0];
+        if(!o) return;
+        btn.setAttribute("aria-label", L("預覽造型 ", "Preview costume ") + costumeOptName(o));
+        var sp = btn.querySelector("span");
+        if(sp) sp.textContent = costumeOptName(o);
+      });
+  }
+}
+function lbCaptionText(ch, opt){
+  return dispName(ch) + (opt.fav
+    ? " · " + L("珍藏品桌布（", "Favorite Item Wallpaper (") + opt.favName + L("）", ")")
+    : opt.costumeId ? " · " + costumeOptName(opt) : "");
+}
+
 var state = {
   chars: [], byName: {},
   q: "", tier: "全部",
@@ -1447,9 +1674,10 @@ var state = {
   sort: "power", sortDir: "desc",  /* 預設依戰力降序（高→低），沒有戰力資料的排後面 */
   /* 顯示模式：card 卡片／list 列表；選擇記在網址 hash（#/list），
      重新整理、分享連結、進詳情再返回都維持，不用外部儲存（公開連結曾被擋） */
-  view: location.hash === "#/list" ? "list" : "card",
+  view: parseRoute(location.hash).view,
   current: null, tab: "overview", scrollY: 0
 };
+LANG = parseRoute(location.hash).lang;
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -1562,13 +1790,13 @@ function buildChars(data){
 /* ---------------- comparison logic ---------------- */
 function skillStatus(rec, mineStr){
   var mine = parseInt(mineStr,10); if(isNaN(mine)) mine = 0;
-  if(!rec) return {kind:"none", label:"圖鑑未標推薦", gap:0};
+  if(!rec) return {kind:"none", label:L("圖鑑未標推薦","No recommendation"), gap:0};
   var plus = rec.indexOf("+") >= 0;
   var target = parseInt(rec,10);
-  if(isNaN(target)) return {kind:"none", label:"圖鑑未標推薦", gap:0};
-  if(mine < target) return {kind:"bad", label:"差 " + (target-mine) + " 級", gap:target-mine};
-  if(mine > target && !plus) return {kind:"info", label:"超出推薦", gap:0};
-  return {kind:"good", label:"已達推薦", gap:0};
+  if(isNaN(target)) return {kind:"none", label:L("圖鑑未標推薦","No recommendation"), gap:0};
+  if(mine < target) return {kind:"bad", label:L("差 "+(target-mine)+" 級",(target-mine)+" short"), gap:target-mine};
+  if(mine > target && !plus) return {kind:"info", label:L("超出推薦","Above rec."), gap:0};
+  return {kind:"good", label:L("已達推薦","Meets rec."), gap:0};
 }
 function equipLevel(v){
   if(!v || v==="無") return -2;
@@ -1578,18 +1806,18 @@ function equipLevel(v){
 }
 function equipStatus(rec, mineStr){
   var mine = equipLevel(mineStr);
-  if(!rec) return {kind:"none", label:"圖鑑未標推薦", gap:0};
+  if(!rec) return {kind:"none", label:L("圖鑑未標推薦","No recommendation"), gap:0};
   if(rec==="X"){
-    if(mine===-2) return {kind:"bad", label:"尚未穿戴企業裝", gap:1};
-    return {kind:"good", label:"已穿戴（不要求等級）", gap:0};
+    if(mine===-2) return {kind:"bad", label:L("尚未穿戴企業裝","Manufacturer gear not equipped"), gap:1};
+    return {kind:"good", label:L("已穿戴（不要求等級）","Equipped (no level req.)"), gap:0};
   }
   var target = parseInt(rec,10);
-  if(isNaN(target)) return {kind:"none", label:"圖鑑未標推薦", gap:0};
-  if(mine===-2) return {kind:"bad", label:"尚無企業裝", gap:target+2};
-  if(mine===-1) return {kind:"bad", label:"尚未改造", gap:target+1};
-  if(mine < target) return {kind:"bad", label:"差 " + (target-mine) + " 級", gap:target-mine};
-  if(mine > target) return {kind:"info", label:"超出推薦", gap:0};
-  return {kind:"good", label:"已達推薦", gap:0};
+  if(isNaN(target)) return {kind:"none", label:L("圖鑑未標推薦","No recommendation"), gap:0};
+  if(mine===-2) return {kind:"bad", label:L("尚無企業裝","No manufacturer gear"), gap:target+2};
+  if(mine===-1) return {kind:"bad", label:L("尚未改造","Not upgraded yet"), gap:target+1};
+  if(mine < target) return {kind:"bad", label:L("差 "+(target-mine)+" 級",(target-mine)+" short"), gap:target-mine};
+  if(mine > target) return {kind:"info", label:L("超出推薦","Above rec."), gap:0};
+  return {kind:"good", label:L("已達推薦","Meets rec."), gap:0};
 }
 function parseRecLines(ch){
   if(!ch.recLines) return null;
@@ -1644,34 +1872,38 @@ function groupVerdict(items, isSub){
   items.forEach(function(i){ if(i.doubleCrit) dbl = i; });
   var deficit = others.reduce(function(s,i){return s+i.deficit;},0);
   var required = others.some(function(i){return i.need>0;});
-  var name = isSub ? "副詞條" : "主詞條";
-  var suffix = (dbl && dbl.achieved) ? "・雙爆有達成" : "";
-  if(!items.length) return {items:items, deficit:0, kind:"none", label:name+"無推薦", short:"無推薦"};
+  var name = isSub ? L("副詞條","Sub lines") : L("主詞條","Main lines");
+  var suffix = (dbl && dbl.achieved) ? L("・雙爆有達成"," · Double Crit met") : "";
+  if(!items.length) return {items:items, deficit:0, kind:"none",
+    label:L(name+"無推薦",name+": no recommendation"), short:L("無推薦","No rec.")};
   if(!required){
     if(dbl && dbl.achieved && !others.length)
       return {items:items, deficit:0, kind:"good",
-        label:name+"雙爆有達成", short:"雙爆有達成"};
+        label:L(name+"雙爆有達成",name+": Double Crit met"), short:L("雙爆有達成","Double Crit met")};
     if(dbl && !dbl.achieved && !others.length)
       /* 雙爆未達成：整組不顯示，不跳缺東西的提示 */
       return {items:items, deficit:0, kind:"none", label:"", short:"", hide:true};
     return {items:items, deficit:0, kind:"none",
-      label:name+"不要求"+suffix, short:"不要求"+suffix};
+      label:L(name+"不要求"+suffix,name+": not required"+suffix),
+      short:L("不要求"+suffix,"Not required"+suffix)};
   }
   if(deficit===0) return {items:items, deficit:0, kind:"good",
-    label:name+(isSub?"已齊":"畢業")+suffix, short:(isSub?"已齊":"畢業")+suffix};
+    label:L(name+(isSub?"已齊":"畢業")+suffix, name+(isSub?": complete":": graduated")+suffix),
+    short:L((isSub?"已齊":"畢業")+suffix, (isSub?"Complete":"Graduated")+suffix)};
   return {items:items, deficit:deficit, kind:(isSub?"warn":"bad"),
-    label:name+"差 " + deficit + " 條"+suffix, short:"差 " + deficit + " 條"+suffix};
+    label:L(name+"差 "+deficit+" 條"+suffix, name+": "+deficit+" short"+suffix),
+    short:L("差 "+deficit+" 條"+suffix, deficit+" short"+suffix)};
 }
 function lineVerdict(ch){
   var rec = parseRecLines(ch);
-  if(!rec) return {kind:"none", label:"詞條未標推薦", deficit:0, rec:null, main:null, sub:null};
-  if(rec.any) return {kind:"info", label:"詞條任意", deficit:0, rec:rec, main:null, sub:null};
+  if(!rec) return {kind:"none", label:L("詞條未標推薦","Lines: no recommendation"), deficit:0, rec:null, main:null, sub:null};
+  if(rec.any) return {kind:"info", label:L("詞條任意","Any lines"), deficit:0, rec:rec, main:null, sub:null};
   var main = groupVerdict(rec.items.filter(function(i){return !i.sub;}), false);
   var sub = groupVerdict(rec.items.filter(function(i){return i.sub;}), true);
   var deficit = main.deficit + sub.deficit;
   var base = {rec:rec, main:main, sub:sub, deficit:deficit};
-  if(deficit===0){ base.kind="good"; base.label="詞條畢業"; }
-  else { base.kind="warn"; base.label="詞條差 " + deficit + " 條"; }
+  if(deficit===0){ base.kind="good"; base.label=L("詞條畢業","Lines graduated"); }
+  else { base.kind="warn"; base.label=L("詞條差 "+deficit+" 條","Lines: "+deficit+" short"); }
   return base;
 }
 function totalGap(ch){
@@ -1690,7 +1922,7 @@ function tierClass(t){
   if(t==="退役") return "retired";
   return "sup";
 }
-function burstLabel(b){ return b ? "爆裂 " + b : ""; }
+function burstLabel(b){ return b ? L("爆裂 ","Burst ") + tr(b) : ""; }
 /* 爆裂階段標籤：底色字色照 LimoBot 圖鑑「技能」欄下拉（SHEET_COLORS 以階段值查色） */
 function burstTag(b, info){
   if(!b) return "";
@@ -1712,30 +1944,30 @@ function pIconImg(url, cls){
 }
 function cardIconsHtml(c){
   var items = [];
-  if(c.code) items.push('<span class="p-icon" title="代碼：'+esc(c.code)+'">'+pIconImg(CODE_ICONS[c.code])+'</span>');
-  if(c.weapon) items.push('<span class="p-icon" title="槍種：'+esc(c.weapon)+'">'+pIconImg(WEAPON_ICONS[c.weapon])+'</span>');
+  if(c.code) items.push('<span class="p-icon" title="'+L("代碼：","Code: ")+esc(tr(c.code))+'">'+pIconImg(CODE_ICONS[c.code])+'</span>');
+  if(c.weapon) items.push('<span class="p-icon" title="'+L("槍種：","Weapon: ")+esc(tr(c.weapon))+'">'+pIconImg(WEAPON_ICONS[c.weapon])+'</span>');
   if(c.burst){
     var bs = BURST_SHORT[c.burst]||c.burst;
     if(BURST_ICONS[bs]){
-      items.push('<span class="p-icon" title="爆裂 '+esc(bs)+'">'+pIconImg(BURST_ICONS[bs])+'</span>');
+      items.push('<span class="p-icon" title="'+L("爆裂 ","Burst ")+esc(bs)+'">'+pIconImg(BURST_ICONS[bs])+'</span>');
     }else{
-      items.push('<span class="p-icon burst '+(BURST_CLS[bs]||"b3")+'" title="爆裂 '+esc(bs)+'">'+esc(bs)+'</span>');
+      items.push('<span class="p-icon burst '+(BURST_CLS[bs]||"b3")+'" title="'+L("爆裂 ","Burst ")+esc(bs)+'">'+esc(bs)+'</span>');
     }
   }
   var right = [];
   if(c.maker && MAKER_ICONS[c.maker])
-    right.push('<span class="p-icon" title="企業：'+esc(c.maker)+'">'+pIconImg(MAKER_ICONS[c.maker])+'</span>');
+    right.push('<span class="p-icon" title="'+L("企業：","Manufacturer: ")+esc(tr(c.maker))+'">'+pIconImg(MAKER_ICONS[c.maker])+'</span>');
   if(c.type && TYPE_ICONS[c.type])
-    right.push('<span class="p-icon" title="類型：'+esc(c.type)+'">'+pIconImg(TYPE_ICONS[c.type])+'</span>');
+    right.push('<span class="p-icon" title="'+L("類型：","Class: ")+esc(tr(c.type))+'">'+pIconImg(TYPE_ICONS[c.type])+'</span>');
   return (items.length ? '<span class="portrait-icons" aria-hidden="true">'+items.join("")+'</span>' : "") +
     (right.length ? '<span class="portrait-right" aria-hidden="true">'+right.join("")+'</span>' : "");
 }
 /* 卡片部隊列：固定一排，logo＋名稱過長省略；沒部隊保留同高空列 */
 function cardSquadHtml(c){
   if(!c.squad) return '<div class="card-squad" aria-hidden="true"></div>';
-  return '<div class="card-squad"><span class="tag squad-tag" title="'+esc(c.squad)+'">'+
+  return '<div class="card-squad"><span class="tag squad-tag" title="'+esc(tr(c.squad))+'">'+
     iconImg(SQUAD_ICONS[c.squad],"squad-icon")+
-    '<span class="squad-name">'+esc(c.squad)+'</span></span></div>';
+    '<span class="squad-name">'+esc(tr(c.squad))+'</span></span></div>';
 }
 
 /* ---------------- list rendering ---------------- */
@@ -1758,35 +1990,36 @@ function renderStats(){
     .filter(function(p){return p!=null;});
   var topPower = powers.length ? Math.max.apply(null,powers) : null;
   document.getElementById("stats").innerHTML =
-    '<div class="stat"><b>'+state.chars.length+'</b><span>圖鑑角色</span></div>' +
-    '<div class="stat"><b>'+owned+'</b><span>已取得</span></div>' +
-    '<div class="stat"><b>'+(state.chars.length-owned)+'</b><span>未取得</span></div>' +
+    '<div class="stat"><b>'+state.chars.length+'</b><span>'+L("圖鑑角色","Catalog")+'</span></div>' +
+    '<div class="stat"><b>'+owned+'</b><span>'+L("已取得","Owned")+'</span></div>' +
+    '<div class="stat"><b>'+(state.chars.length-owned)+'</b><span>'+L("未取得","Not owned")+'</span></div>' +
     (topPower!=null
-      ? '<div class="stat"><b>'+fmtPower(topPower)+'</b><span>最高戰力</span></div>' : "");
+      ? '<div class="stat"><b>'+fmtPower(topPower)+'</b><span>'+L("最高戰力","Highest CP")+'</span></div>' : "");
 }
 function renderTierChips(){
   var counts = {};
   state.chars.forEach(function(c){ counts[c.tier]=(counts[c.tier]||0)+1; });
-  var html = '<button type="button" class="chip" data-tier="全部" aria-pressed="'+(state.tier==="全部")+'">全部<span class="n">'+state.chars.length+'</span></button>';
+  var html = '<button type="button" class="chip" data-tier="全部" aria-pressed="'+(state.tier==="全部")+'">'+L("全部","All")+'<span class="n">'+state.chars.length+'</span></button>';
   TIERS.forEach(function(t){
     if(!counts[t]) return;
-    html += '<button type="button" class="chip sheet"'+sheetStyle(t)+' data-tier="'+esc(t)+'" aria-pressed="'+(state.tier===t)+'">'+esc(t)+'<span class="n">'+counts[t]+'</span></button>';
+    html += '<button type="button" class="chip sheet"'+sheetStyle(t)+' data-tier="'+esc(t)+'" aria-pressed="'+(state.tier===t)+'">'+esc(tr(t))+'<span class="n">'+counts[t]+'</span></button>';
   });
   document.getElementById("tierChips").innerHTML = html;
 }
 function renderSelects(){
   var defs = [
-    ["code","代碼",distinct("code")],
-    ["weapon","武器",distinct("weapon")],
-    ["type","類型",distinct("type")],
-    ["burst","爆裂階段",distinct("burst")],
-    ["squad","部隊",distinct("squad").sort(function(a,b){return a.localeCompare(b,"zh-Hant");})],
-    ["owned","取得狀態",["已取得","未取得"]]
+    ["code",L("代碼","Code"),distinct("code")],
+    ["weapon",L("武器","Weapon"),distinct("weapon")],
+    ["type",L("類型","Class"),distinct("type")],
+    ["burst",L("爆裂階段","Burst Stage"),distinct("burst")],
+    ["squad",L("部隊","Squad"),distinct("squad").sort(function(a,b){
+      return LANG==="en" ? tr(a).localeCompare(tr(b),"en") : a.localeCompare(b,"zh-Hant"); })],
+    ["owned",L("取得狀態","Ownership"),["已取得","未取得"]]
   ];
   var html = defs.map(function(d){
     var styleOf = d[0]==="owned" ? ownedStyle : sheetStyle;
     var opts = ["全部"].concat(d[2]).map(function(v){
-      return '<option value="'+esc(v)+'"'+styleOf(v)+(state.filters[d[0]]===v?" selected":"")+'>'+esc(v)+'</option>';
+      return '<option value="'+esc(v)+'"'+styleOf(v)+(state.filters[d[0]]===v?" selected":"")+'>'+esc(tr(v))+'</option>';
     }).join("");
     var preview = "";
     var iconMap = d[0]==="code" ? CODE_ICONS : (d[0]==="weapon" ? WEAPON_ICONS : (d[0]==="squad" ? SQUAD_ICONS : null));
@@ -1798,11 +2031,13 @@ function renderSelects(){
     return '<label>'+d[1]+'<span class="sel-wrap">'+preview+'<select data-filter="'+d[0]+'" aria-label="'+d[1]+'"'+styleOf(state.filters[d[0]])+'>'+opts+'</select></span></label>';
   }).join("");
   var dirLabel = state.sortDir==="desc"
-    ? "目前為降序，點按切換為升序" : "目前為升序，點按切換為降序";
-  html += '<div class="sort-field"><span>排序</span><span class="sort-wrap">' +
-    '<select id="sortSel" aria-label="排序">' +
-    [["power","戰力"],["tier","評價順序"],["catalog","圖鑑順序"],
-     ["name","名稱"],["gap","差距"]].map(function(o){
+    ? L("目前為降序，點按切換為升序","Descending; tap for ascending")
+    : L("目前為升序，點按切換為降序","Ascending; tap for descending");
+  html += '<div class="sort-field"><span>'+L("排序","Sort")+'</span><span class="sort-wrap">' +
+    '<select id="sortSel" aria-label="'+L("排序","Sort")+'">' +
+    [["power",L("戰力","CP")],["tier",L("評價順序","Tier order")],
+     ["catalog",L("圖鑑順序","Catalog order")],
+     ["name",L("名稱","Name")],["gap",L("差距","Gap")]].map(function(o){
       return '<option value="'+o[0]+'"'+(state.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';
     }).join("") + '</select>' +
     '<button type="button" class="sort-dir" id="sortDirBtn" data-dir="'+state.sortDir+'"' +
@@ -1826,7 +2061,7 @@ function filtered(){
     if(f.owned==="已取得" && !c.mine.owned) return false;
     if(f.owned==="未取得" && c.mine.owned) return false;
     if(q){
-      var hay = (c.name+" "+c.nick+" "+c.en+" "+c.squad).toLowerCase().replace(/\s+/g,"");
+      var hay = (c.name+" "+c.nick+" "+c.en+" "+c.squad+" "+tr(c.squad)+" "+tr(c.tier)+" "+tr(c.code)+" "+tr(c.weapon)+" "+tr(c.maker)).toLowerCase().replace(/\s+/g,"");
       if(hay.indexOf(q)<0) return false;
     }
     return true;
@@ -1836,7 +2071,7 @@ function filtered(){
   if(state.sort==="tier") list.sort(function(a,b){
     return -sgn*((TIER_RANK[a.tier]==null?99:TIER_RANK[a.tier])-(TIER_RANK[b.tier]==null?99:TIER_RANK[b.tier])) || (a.idx-b.idx); });
   else if(state.sort==="name") list.sort(function(a,b){
-    return sgn*a.name.localeCompare(b.name,"zh-Hant") || (a.idx-b.idx); });
+    return sgn*dispName(a).localeCompare(dispName(b),LANG==="en"?"en":"zh-Hant") || (a.idx-b.idx); });
   else if(state.sort==="power"){
     list.sort(function(a,b){
       var pa = a.mine.power, pb = b.mine.power;
@@ -1859,49 +2094,55 @@ function portraitHtml(ch, cls){
       ' alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(ch.name.charAt(0))+'">'
     : '<div class="ph" aria-hidden="true">'+esc(ch.name.charAt(0))+'</div>';
   /* 詳情頁角色圖可點，放大到全身照燈箱 */
-  return '<button type="button" class="'+cls+'" id="detailPortrait" aria-label="放大'+
-    esc(ch.name)+'全身照" title="放大全身照">'+inner+'</button>';
+  return '<button type="button" class="'+cls+'" id="detailPortrait" aria-label="'+
+    L("放大"+esc(dispName(ch))+"全身照","Enlarge "+esc(dispName(ch))+" full-body standee")+
+    '" title="'+L("放大全身照","Enlarge full-body standee")+'">'+inner+'</button>';
 }
 /* 列表模式一列：技能／裝備等級照差距上色（綠已達、紅差級、藍超出、灰未標推薦），
    小字補推薦差距；詞條 pill＋主／副短判定；收藏品照表格色票＋珍藏品狀態小字 */
 function rosterSkillCell(rec, mineStr){
   var st = skillStatus(rec, mineStr);
   var mine = parseInt(mineStr,10); if(isNaN(mine)) mine = 0;
-  var sub = st.kind==="bad" ? '<span class="roster-sub bad">差 '+st.gap+' 級</span>'
-    : (rec ? '<span class="roster-sub rec-sub">推薦 '+esc(rec)+'</span>' : "");
-  return '<span class="lv-chip '+st.kind+'" title="推薦 '+
-    (rec ? "Lv."+esc(rec) : "未標")+"，"+esc(st.label)+'"><span class="lv-pre">Lv.</span>'+mine+'</span>'+sub;
+  var sub = st.kind==="bad" ? '<span class="roster-sub bad">'+L("差 "+st.gap+" 級",st.gap+" short")+'</span>'
+    : (rec ? '<span class="roster-sub rec-sub">'+L("推薦 ","Rec. ")+esc(rec)+'</span>' : "");
+  return '<span class="lv-chip '+st.kind+'" title="'+L("推薦 ","Recommended ")+
+    (rec ? "Lv."+esc(rec) : L("未標","not set"))+L("，",", ")+esc(st.label)+'"><span class="lv-pre">Lv.</span>'+mine+'</span>'+sub;
 }
 function rosterEquipCell(rec, mineStr){
   var st = equipStatus(rec, mineStr);
   var short = {"已達推薦":"已達","超出推薦":"超出","已穿戴（不要求等級）":"已穿戴",
     "尚未改造":"未改造","尚無企業裝":"無企業裝","尚未穿戴企業裝":"未穿戴",
-    "圖鑑未標推薦":""}[st.label];
+    "圖鑑未標推薦":"",
+    "Meets rec.":"Meets","Above rec.":"Above","Equipped (no level req.)":"Equipped",
+    "Not upgraded yet":"Not upgraded","No manufacturer gear":"No mfr gear",
+    "Manufacturer gear not equipped":"Not equipped","No recommendation":""}[st.label];
   if(short==null) short = st.label;
   var sub = short ? '<span class="roster-sub'+(st.kind==="bad"?" bad":"")+'">'+esc(short)+'</span>' : "";
   return sheetChip(mineStr||"無") + sub;
 }
 function rosterRowHtml(c, idx){
   var lv = lineVerdict(c);
-  var sub = [c.nick, c.en].filter(Boolean).join(" · ") || c.squad || "";
+  var sub = subName(c) || tr(c.squad) || "";
   var linesDetail = "";
   if(lv.main){
-    linesDetail = "主 "+lv.main.short +
-      (lv.sub.hide ? "" : "・副 "+lv.sub.short);
+    linesDetail = L("主 ","Main: ")+lv.main.short +
+      (lv.sub.hide ? "" : L("・副 "," · Sub: ")+lv.sub.short);
   }
   var collectSub = "";
   if(c.treasure){
-    collectSub = c.mine.collect.indexOf("珍藏品")===0 ? "珍藏品已開"
-      : (c.mine.collect ? "有專屬・未轉" : "有專屬・未裝");
+    collectSub = c.mine.collect.indexOf("珍藏品")===0 ? L("珍藏品已開","Favorite Item unlocked")
+      : (c.mine.collect ? L("有專屬・未轉","Has Favorite · not converted")
+                        : L("有專屬・未裝","Has Favorite · not equipped"));
   }
-  var aria = c.name + (c.tier ? "，評價 "+c.tier : "") + "，" + breakthroughLabel(c.mine) +
-    (c.mine.power!=null ? "，戰力 "+fmtPower(c.mine.power) : "") +
-    "，技能 " + c.mine.skills.map(function(v){ return parseInt(v,10)||0; }).join("/") +
-    "，" + lv.label;
+  var aria = dispName(c) + (c.tier ? L("，評價 ",", tier ")+tr(c.tier) : "") +
+    L("，",", ") + breakthroughLabel(c.mine) +
+    (c.mine.power!=null ? L("，戰力 ",", CP ")+fmtPower(c.mine.power) : "") +
+    L("，技能 ",", skills ") + c.mine.skills.map(function(v){ return parseInt(v,10)||0; }).join("/") +
+    L("，",", ") + lv.label;
   return '<tr class="'+(c.mine.owned?"":"notowned")+'" style="--i:'+Math.min(idx,23)+
     '" data-name="'+esc(c.name)+'" tabindex="0" aria-label="'+esc(aria)+'">' +
     '<td class="c-tier">'+(c.tier
-      ? '<span class="tier '+tierClass(c.tier)+'">'+esc(c.tier)+'</span>' : "—")+'</td>' +
+      ? '<span class="tier '+tierClass(c.tier)+'">'+esc(tr(c.tier))+'</span>' : "—")+'</td>' +
     '<td class="c-char"><span class="roster-char">' +
       '<span class="roster-avatar">' +
         (displayImg(c)
@@ -1909,12 +2150,12 @@ function rosterRowHtml(c, idx){
             ' alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(c.name.charAt(0))+'">'
           : '<span class="ph" aria-hidden="true">'+esc(c.name.charAt(0))+'</span>') +
       '</span>' +
-      '<span class="roster-name"><span class="nm" title="'+esc(c.name)+'">'+esc(c.name)+'</span>' +
+      '<span class="roster-name"><span class="nm" title="'+esc(dispName(c))+'">'+esc(dispName(c))+'</span>' +
       (sub ? '<span class="sub">'+esc(sub)+'</span>' : "") + '</span>' +
     '</span></td>' +
     '<td class="c-power"><span class="roster-power'+(c.mine.power==null?" none":"")+'">'+
       fmtPower(c.mine.power)+'</span>' +
-      (c.powerRank ? '<span class="roster-sub">第 '+c.powerRank+' 名</span>' : "")+'</td>' +
+      (c.powerRank ? '<span class="roster-sub">'+L("第 "+c.powerRank+" 名","#"+c.powerRank)+'</span>' : "")+'</td>' +
     '<td class="c-bt">'+breakthroughHtml(c.mine)+'</td>' +
     c.mine.skills.map(function(v,i){
       return '<td class="c-skill">'+rosterSkillCell(c.recSkills[i], v)+'</td>';
@@ -1925,23 +2166,23 @@ function rosterRowHtml(c, idx){
     '<td class="c-lines"><span class="pill '+lv.kind+'">'+esc(lv.label)+'</span>' +
       (linesDetail ? '<span class="roster-sub">'+esc(linesDetail)+'</span>' : "")+'</td>' +
     '<td class="c-collect">'+(c.mine.collect ? sheetChip(c.mine.collect)
-        : '<span class="roster-sub">未裝備</span>') +
+        : '<span class="roster-sub">'+L("未裝備","Not equipped")+'</span>') +
       (collectSub ? '<span class="roster-sub">'+esc(collectSub)+'</span>' : "")+'</td>' +
     '</tr>';
 }
 function rosterHtml(list){
-  return '<table class="roster" aria-label="角色列表"><colgroup>' +
+  return '<table class="roster" aria-label="'+L("角色列表","Character list")+'"><colgroup>' +
     '<col class="c-tier"><col class="c-char"><col class="c-power"><col class="c-bt">' +
     '<col class="c-skill"><col class="c-skill"><col class="c-skill">' +
     '<col class="c-equip"><col class="c-equip"><col class="c-equip"><col class="c-equip">' +
     '<col class="c-lines"><col class="c-collect"></colgroup><thead>' +
-    '<tr><th class="c-tier" rowspan="2">評價</th><th class="c-char" rowspan="2">角色</th>' +
-    '<th class="c-power" rowspan="2">戰力</th><th class="c-bt" rowspan="2">突破</th>' +
-    '<th class="c-skill" colspan="3">技能等級</th>' +
-    '<th class="c-equip" colspan="4">裝備</th>' +
-    '<th class="c-lines" rowspan="2">詞條</th><th class="c-collect" rowspan="2">收藏品</th></tr>' +
-    '<tr><th class="c-skill">技能1</th><th class="c-skill">技能2</th><th class="c-skill">爆裂</th>' +
-    PARTS.map(function(p){ return '<th class="c-equip">'+p.label+'</th>'; }).join("") +
+    '<tr><th class="c-tier" rowspan="2">'+L("評價","Tier")+'</th><th class="c-char" rowspan="2">'+L("角色","Character")+'</th>' +
+    '<th class="c-power" rowspan="2">'+L("戰力","CP")+'</th><th class="c-bt" rowspan="2">'+L("突破","Limit Break")+'</th>' +
+    '<th class="c-skill" colspan="3">'+L("技能等級","Skill Levels")+'</th>' +
+    '<th class="c-equip" colspan="4">'+L("裝備","Gear")+'</th>' +
+    '<th class="c-lines" rowspan="2">'+L("詞條","Lines")+'</th><th class="c-collect" rowspan="2">'+L("收藏品","Collection")+'</th></tr>' +
+    '<tr><th class="c-skill">'+L("技能1","Skill 1")+'</th><th class="c-skill">'+L("技能2","Skill 2")+'</th><th class="c-skill">'+L("爆裂","Burst")+'</th>' +
+    PARTS.map(function(p){ return '<th class="c-equip">'+tr(p.label)+'</th>'; }).join("") +
     '</tr></thead><tbody>' +
     list.map(rosterRowHtml).join("") +
     '</tbody></table>';
@@ -1960,15 +2201,16 @@ function renderGrid(animate){
   var noPowerData = powerSort &&
     !state.chars.some(function(c){ return c.mine.power!=null; });
   document.getElementById("resultLine").innerHTML =
-    "顯示 " + list.length + " 名" +
-    (noPowerData ? "（試算表「已取得」戰力欄尚無資料，填入後會自動顯示並排序）" : "") +
-    (active ? ' <button type="button" id="clearFilters">清除篩選</button>' : "");
+    L("顯示 "+list.length+" 名", "Showing "+list.length) +
+    (noPowerData ? L("（試算表「已取得」戰力欄尚無資料，填入後會自動顯示並排序）",
+      " (no CP data in the sheet's Owned tab yet; it will show and sort once filled in)") : "") +
+    (active ? ' <button type="button" id="clearFilters">'+L("清除篩選","Clear filters")+'</button>' : "");
   var grid = document.getElementById("grid");
   syncViewToggle();
   grid.className = (state.view==="list" ? "listwrap" : "grid") + (animate ? " grid-anim" : "");
   if(state.view==="list" && grid.scrollLeft > 2) grid.classList.add("scrolled");
   if(!list.length){
-    grid.innerHTML = '<div class="empty">沒有符合條件的角色，換個關鍵字或清除篩選試試。</div>';
+    grid.innerHTML = '<div class="empty">'+L("沒有符合條件的角色，換個關鍵字或清除篩選試試。","No characters match. Try another keyword or clear the filters.")+'</div>';
     return;
   }
   if(state.view==="list"){
@@ -1978,22 +2220,23 @@ function renderGrid(animate){
   }
   grid.innerHTML = list.map(function(c, idx){
     var lv = lineVerdict(c);
-    var sub = [c.nick, c.en].filter(Boolean).join(" · ");
-    var metaLabel = [c.code, c.weapon, c.burst ? "爆裂"+(BURST_SHORT[c.burst]||c.burst) : "", c.maker, c.squad]
-      .filter(Boolean).join("、");
-    return '<button type="button" class="card'+(c.mine.owned?"":" notowned")+'" style="--i:'+Math.min(idx,23)+'" data-name="'+esc(c.name)+'" aria-label="'+esc(c.name)+(metaLabel?"，"+esc(metaLabel):"")+("，"+esc(breakthroughLabel(c.mine)))+(c.mine.power!=null?"，戰力 "+fmtPower(c.mine.power):"")+'">' +
+    var sub = subName(c);
+    var metaLabel = [tr(c.code), tr(c.weapon),
+        c.burst ? L("爆裂","Burst ")+(BURST_SHORT[c.burst]||c.burst) : "", tr(c.maker), tr(c.squad)]
+      .filter(Boolean).join(L("、",", "));
+    return '<button type="button" class="card'+(c.mine.owned?"":" notowned")+'" style="--i:'+Math.min(idx,23)+'" data-name="'+esc(c.name)+'" aria-label="'+esc(dispName(c))+(metaLabel?L("，",", ")+esc(metaLabel):"")+(L("，",", ")+esc(breakthroughLabel(c.mine)))+(c.mine.power!=null?L("，戰力 ",", CP ")+fmtPower(c.mine.power):"")+'">' +
       '<div class="portrait">' +
         (displayImg(c) ? '<img src="'+esc(displayImg(c))+'"'+(c.costumeImg && c.img ? ' data-fallback="'+esc(c.img)+'"' : "")+' alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(c.name.charAt(0))+'">'
                : '<div class="ph" aria-hidden="true">'+esc(c.name.charAt(0))+'</div>') +
-        (c.tier ? '<span class="tier '+tierClass(c.tier)+'">'+esc(c.tier)+'</span>' : "") +
+        (c.tier ? '<span class="tier '+tierClass(c.tier)+'">'+esc(tr(c.tier))+'</span>' : "") +
         cardIconsHtml(c) +
       '</div>' +
       '<div class="card-body">' +
-        '<div class="card-name" title="'+esc(c.name)+'（'+esc(breakthroughLabel(c.mine))+'）">' +
-          '<span class="nm">'+esc(c.name)+'</span>'+breakthroughHtml(c.mine)+'</div>' +
+        '<div class="card-name" title="'+esc(dispName(c))+L("（"," (")+esc(breakthroughLabel(c.mine))+L("）",")")+'">' +
+          '<span class="nm">'+esc(dispName(c))+'</span>'+breakthroughHtml(c.mine)+'</div>' +
         '<div class="card-sub">'+esc(sub||" ")+'</div>' +
         cardSquadHtml(c) +
-        '<div class="card-power"><span class="k">戰力</span><span class="v'+
+        '<div class="card-power"><span class="k">'+L("戰力","CP")+'</span><span class="v'+
           (c.mine.power==null?" none":"")+'">'+fmtPower(c.mine.power)+'</span></div>' +
         cardSkillsHtml(c) +
         '<div class="card-foot"><span class="pill '+lv.kind+'">'+esc(lv.label)+'</span></div>' +
@@ -2031,23 +2274,26 @@ function skillBarHtml(rec, mineStr, opts){
     if(hasTarget && i === target) cls += " is-target" + (reached ? " done-mark" : "");
     segs += '<i class="'+cls+'" style="--s:'+(i-1)+'" aria-hidden="true"></i>';
   }
-  var label = "技能等級 " + mine + " / 10" +
-    (hasTarget ? "，推薦 Lv." + rec + (!reached ? "，差 " + (target-mine) + " 級" : (mine > target && !plus ? "，超出推薦" : "，已達推薦"))
-               : "，圖鑑未標推薦");
+  var label = L("技能等級 "+mine+" / 10", "Skill level "+mine+" / 10") +
+    (hasTarget ? L("，推薦 Lv.",", recommended Lv.") + rec +
+        (!reached ? L("，差 "+(target-mine)+" 級",", "+(target-mine)+" short")
+                  : (mine > target && !plus ? L("，超出推薦",", above recommendation")
+                                            : L("，已達推薦",", meets recommendation")))
+               : L("，圖鑑未標推薦",", no recommendation"));
   var scale = "";
   if(opts.scale){
     var align = !hasTarget ? "" : (target <= 3 ? " align-left" : (target >= 8 ? " align-right" : ""));
     scale = '<div class="skillbar-scale" aria-hidden="true"><span class="scale-min">Lv.1</span>' +
       (hasTarget
-        ? '<span class="rec-mark'+(reached?" done-mark":"")+align+'" style="--tp:'+(target*10)+'%">▼ 推薦 Lv.'+esc(rec)+'</span>'
-        : '<span class="rec-mark" style="--tp:50%">圖鑑未標推薦</span>') +
+        ? '<span class="rec-mark'+(reached?" done-mark":"")+align+'" style="--tp:'+(target*10)+'%">▼ '+L("推薦","Rec.")+' Lv.'+esc(rec)+'</span>'
+        : '<span class="rec-mark" style="--tp:50%">'+L("圖鑑未標推薦","No recommendation")+'</span>') +
       '<span class="scale-max">Lv.10</span></div>';
   }
   return '<div class="skillbar-wrap"><div class="skillbar" role="img" aria-label="'+esc(label)+'">' +
     segs + '</div>' + scale + '</div>';
 }
 function cardSkillsHtml(ch){
-  var labels = ["技1","技2","爆裂"];
+  var labels = [L("技1","S1"),L("技2","S2"),L("爆裂","Burst")];
   return '<div class="card-skills" aria-hidden="true">' + labels.map(function(lb,i){
     var mine = parseInt(ch.mine.skills[i],10); if(isNaN(mine)) mine = 0;
     return '<div class="card-skill"><span class="lb">'+lb+'</span>' +
@@ -2066,24 +2312,25 @@ function splitLineHtml(lv, mode){
     var chunks = [];
     visible.forEach(function(i){
       if(i.doubleCrit){
-        if(mode==="rec") chunks.push("雙爆");
-        else chunks.push("雙爆有達成","爆率×"+i.rateHave,"爆傷×"+i.dmgHave);
+        if(mode==="rec") chunks.push(L("雙爆","Double Crit"));
+        else chunks.push(L("雙爆有達成","Double Crit met"),
+          L("爆率","Crit Rate")+"×"+i.rateHave, L("爆傷","Crit DMG")+"×"+i.dmgHave);
       } else {
-        chunks.push(esc(i.type) + (mode==="rec"
-          ? (i.need===0 ? " 不要求" : "×"+i.need)
+        chunks.push(esc(tr(i.type)) + (mode==="rec"
+          ? (i.need===0 ? L(" 不要求"," not required") : "×"+i.need)
           : "×"+i.have));
       }
     });
     var text = chunks.length
       ? chunks.map(function(c){ return '<span class="li">'+c+'</span>'; }).join(" ")
-      : "無";
+      : L("無","None");
     return '<div class="row '+cls+'"><span class="group-tag">'+tag+'</span><span class="line-items">'+text+'</span></div>';
   }
-  return '<div class="split-lines">' + row(lv.main,"main","主") + row(lv.sub,"sub","副") + '</div>';
+  return '<div class="split-lines">' + row(lv.main,"main",L("主","Main")) + row(lv.sub,"sub",L("副","Sub")) + '</div>';
 }
 function overviewHtml(ch){
   var rows = "";
-  ["技能1","技能2","爆裂技能"].forEach(function(label,i){
+  [L("技能1","Skill 1"),L("技能2","Skill 2"),L("爆裂技能","Burst Skill")].forEach(function(label,i){
     var st = skillStatus(ch.recSkills[i], ch.mine.skills[i]);
     rows += '<tr><td class="item">'+label+'</td><td class="num">'+esc(recSkillText(ch.recSkills[i]))+
       '</td><td><span class="num">Lv.'+esc(ch.mine.skills[i]||"0")+' / 10</span>'+
@@ -2091,21 +2338,24 @@ function overviewHtml(ch){
   });
   PARTS.forEach(function(p){
     var st = equipStatus(ch.recEquip[p.key], ch.mine.equip[p.key]);
-    rows += '<tr><td class="item">'+p.label+'裝備</td><td>'+sheetChip(recEquipText(ch.recEquip[p.key]))+
+    rows += '<tr><td class="item">'+L(p.label+"裝備",tr(p.label)+" gear")+'</td><td>'+sheetChip(recEquipText(ch.recEquip[p.key]))+
       '</td><td>'+sheetChip(ch.mine.equip[p.key]||"無")+'</td><td>'+pillHtml(st)+'</td></tr>';
   });
   var lv = lineVerdict(ch);
   if(lv.rec && !lv.rec.any){
-    rows += '<tr><td class="item">詞條</td><td>'+splitLineHtml(lv,"rec")+'</td><td>'+splitLineHtml(lv,"mine")+
+    rows += '<tr><td class="item">'+L("詞條","Lines")+'</td><td>'+splitLineHtml(lv,"rec")+'</td><td>'+splitLineHtml(lv,"mine")+
       '</td><td><div class="split-pills">'+pillHtml(lv.main)+(lv.sub.hide?"":pillHtml(lv.sub))+'</div></td></tr>';
   } else {
-    var recLineText = ch.recLines ? ch.recLines + (ch.recLineCounts ? "（"+ch.recLineCounts+"）" : "") : "—";
-    rows += '<tr><td class="item">詞條</td><td>'+esc(recLineText)+'</td><td>'+
-      (lv.rec && lv.rec.any ? "任意" : "—")+'</td><td>'+pillHtml(lv)+'</td></tr>';
+    var recLineText = !ch.recLines ? "—" : LANG==="en"
+      ? ch.recLines.split(",").map(function(x){ return tr(x.trim()); }).join(", ") +
+        (ch.recLineCounts ? " ("+ch.recLineCounts.replace(/（副）|\(副\)/g,"(sub)")+")" : "")
+      : ch.recLines + (ch.recLineCounts ? "（"+ch.recLineCounts+"）" : "");
+    rows += '<tr><td class="item">'+L("詞條","Lines")+'</td><td>'+esc(recLineText)+'</td><td>'+
+      (lv.rec && lv.rec.any ? L("任意","Any") : "—")+'</td><td>'+pillHtml(lv)+'</td></tr>';
   }
-  rows += '<tr><td class="item">魔方</td><td>'+esc(ch.cube||"—")+'</td><td>看場合更換</td><td><span class="pill none">不記錄</span></td></tr>';
-  rows += '<tr><td class="item">珍藏品</td><td>'+esc(ch.treasure||"無專屬珍藏品")+'</td><td>'+
-    (ch.mine.collect ? sheetChip(ch.mine.collect) : "未裝備收藏品")+'</td><td>'+treasurePill(ch)+'</td></tr>';
+  rows += '<tr><td class="item">'+L("魔方","Cube")+'</td><td>'+esc(cubeText(ch.cube))+'</td><td>'+L("看場合更換","Swap as needed")+'</td><td><span class="pill none">'+L("不記錄","Not tracked")+'</span></td></tr>';
+  rows += '<tr><td class="item">'+L("珍藏品","Favorite Item")+'</td><td>'+esc(ch.treasure||L("無專屬珍藏品","No Favorite Item"))+'</td><td>'+
+    (ch.mine.collect ? sheetChip(ch.mine.collect) : L("未裝備收藏品","No collection item equipped"))+'</td><td>'+treasurePill(ch)+'</td></tr>';
 
   var skOk = ch.recSkills.filter(function(rec,i){
     return rec && skillStatus(rec,ch.mine.skills[i]).gap===0; }).length;
@@ -2114,29 +2364,29 @@ function overviewHtml(ch){
     return ch.recEquip[p.key] && equipStatus(ch.recEquip[p.key],ch.mine.equip[p.key]).gap===0; }).length;
   var eqTotal = PARTS.filter(function(p){ return !!ch.recEquip[p.key]; }).length;
 
-  return (ch.note ? '<div class="panel"><h2>LimoBot 備註</h2><p class="note">'+esc(ch.note)+'</p></div>' : "") +
+  return (ch.note ? '<div class="panel"><h2>'+L("LimoBot 備註","LimoBot Notes")+'</h2><p class="note">'+esc(ch.note)+'</p></div>' : "") +
     '<div class="verdicts">' +
-      '<div class="verdict"><div class="k">戰力</div><div class="v power-num">'+fmtPower(ch.mine.power)+
-        (ch.powerRank ? '<span class="rank">第 '+ch.powerRank+' 名</span>' : "") + '</div></div>' +
-      '<div class="verdict"><div class="k">技能達推薦</div><div class="v">'+(skTotal? skOk+" / "+skTotal : "未標推薦")+'</div></div>' +
-      '<div class="verdict"><div class="k">裝備達推薦</div><div class="v">'+(eqTotal? eqOk+" / "+eqTotal : "未標推薦")+'</div></div>' +
-      '<div class="verdict"><div class="k">詞條</div>' +
+      '<div class="verdict"><div class="k">'+L("戰力","CP")+'</div><div class="v power-num">'+fmtPower(ch.mine.power)+
+        (ch.powerRank ? '<span class="rank">'+L("第 "+ch.powerRank+" 名","#"+ch.powerRank)+'</span>' : "") + '</div></div>' +
+      '<div class="verdict"><div class="k">'+L("技能達推薦","Skills at rec.")+'</div><div class="v">'+(skTotal? skOk+" / "+skTotal : L("未標推薦","No rec."))+'</div></div>' +
+      '<div class="verdict"><div class="k">'+L("裝備達推薦","Gear at rec.")+'</div><div class="v">'+(eqTotal? eqOk+" / "+eqTotal : L("未標推薦","No rec."))+'</div></div>' +
+      '<div class="verdict"><div class="k">'+L("詞條","Lines")+'</div>' +
       (lv.main
-        ? '<div class="v v-lines"><span>主詞條 '+esc(lv.main.short)+'</span>' +
-          (lv.sub.hide ? "" : '<span class="sub-line">副詞條 '+esc(lv.sub.short)+'</span>') + '</div>'
+        ? '<div class="v v-lines"><span>'+L("主詞條 ","Main: ")+esc(lv.main.short)+'</span>' +
+          (lv.sub.hide ? "" : '<span class="sub-line">'+L("副詞條 ","Sub: ")+esc(lv.sub.short)+'</span>') + '</div>'
         : '<div class="v">'+esc(lv.label)+'</div>') + '</div>' +
-      '<div class="verdict"><div class="k">極限突破</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
+      '<div class="verdict"><div class="k">'+L("極限突破","Limit Break")+'</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
     '</div>' +
-    '<div class="panel cmp-panel"><h2>推薦 vs 我的練度</h2>' +
-    '<table class="cmp"><thead><tr><th>項目</th><th>LimoBot 推薦</th><th>我的</th><th>差距</th></tr></thead>' +
+    '<div class="panel cmp-panel"><h2>'+L("推薦 vs 我的練度","Recommendation vs My Investment")+'</h2>' +
+    '<table class="cmp"><thead><tr><th>'+L("項目","Item")+'</th><th>'+L("LimoBot 推薦","LimoBot Rec.")+'</th><th>'+L("我的","Mine")+'</th><th>'+L("差距","Gap")+'</th></tr></thead>' +
     '<tbody>'+rows+'</tbody></table>' +
-    '<p class="legend">技能進度條滿格為 Lv.10：實心格是目前等級，斜紋格是離推薦還差的級數，▼ 標出推薦位置（綠色代表已達推薦）；「7+」表示至少 7 級。裝備推薦 Lv.0 表示改造後不升級，X 表示不要求裝備等級。詞條分主、副兩列顯示：主詞條優先洗滿，副詞條有就好；推薦條數空白以 4 條計，0 為不要求。爆率與爆傷同為副詞條時合併為雙爆，不計入差距，未達成不提示，達成時顯示「有達成」。</p></div>';
+    '<p class="legend">'+L("技能進度條滿格為 Lv.10：實心格是目前等級，斜紋格是離推薦還差的級數，▼ 標出推薦位置（綠色代表已達推薦）；「7+」表示至少 7 級。裝備推薦 Lv.0 表示改造後不升級，X 表示不要求裝備等級。詞條分主、副兩列顯示：主詞條優先洗滿，副詞條有就好；推薦條數空白以 4 條計，0 為不要求。爆率與爆傷同為副詞條時合併為雙爆，不計入差距，未達成不提示，達成時顯示「有達成」。","Skill bars max out at Lv.10: filled segments are the current level, hatched segments are levels still short of the recommendation, and ▼ marks the recommended level (green means met); \u201C7+\u201D means at least level 7. A gear recommendation of Lv.0 means upgrade without leveling, and X means no gear level required. Lines are shown as main and sub rows: fill main lines first, sub lines are nice to have; a blank recommended count counts as 4, and 0 means not required. When Crit Rate and Crit DMG are both sub lines they merge into Double Crit, excluded from the gap with no warning when unmet, showing \u201Cmet\u201D once achieved.")+'</p></div>';
 }
 function treasurePill(ch){
-  if(!ch.treasure) return '<span class="pill none">無專屬</span>';
-  if(ch.mine.collect.indexOf("珍藏品")===0) return '<span class="pill good">已開珍藏品</span>';
-  if(ch.mine.collect) return '<span class="pill warn">尚未轉珍藏品</span>';
-  return '<span class="pill bad">未裝備收藏品</span>';
+  if(!ch.treasure) return '<span class="pill none">'+L("無專屬","No Favorite")+'</span>';
+  if(ch.mine.collect.indexOf("珍藏品")===0) return '<span class="pill good">'+L("已開珍藏品","Favorite unlocked")+'</span>';
+  if(ch.mine.collect) return '<span class="pill warn">'+L("尚未轉珍藏品","Not converted yet")+'</span>';
+  return '<span class="pill bad">'+L("未裝備收藏品","No collection item")+'</span>';
 }
 function equipHtml(ch){
   var lv = lineVerdict(ch);
@@ -2152,83 +2402,87 @@ function equipHtml(ch){
   function groupHtml(group, isSub){
     if(group.hide) return "";
     var cls = isSub ? "sub-group" : "main-group";
-    var tag = isSub ? "副詞條" : "主要詞條";
-    var hint = isSub ? "有就好，不必強求洗滿" : "優先洗滿，畢業判定看這組";
+    var tag = isSub ? L("副詞條","Sub Lines") : L("主要詞條","Main Lines");
+    var hint = isSub ? L("有就好，不必強求洗滿","Nice to have; no need to max") : L("優先洗滿，畢業判定看這組","Fill these first; graduation is judged on this set");
     var visible = group.items.filter(function(i){
       return !i.doubleCrit || i.achieved; });
     var inner = visible.length
       ? '<div class="recchips">' + visible.map(function(i){
           if(i.doubleCrit)
-            return '<span class="recchip ok"><b>雙爆</b> 有達成'+
-              ' · 爆率 '+i.rateHave+' 條 · 爆傷 '+i.dmgHave+' 條</span>';
+            return '<span class="recchip ok"><b>'+L("雙爆","Double Crit")+'</b> '+L("有達成","met")+
+              ' · '+L("爆率","Crit Rate")+' '+i.rateHave+L(" 條","")+' · '+L("爆傷","Crit DMG")+' '+i.dmgHave+L(" 條","")+'</span>';
           var c = i.need===0 ? "" : (i.deficit===0 ? "ok" : (isSub ? "sub-miss" : "miss"));
-          var needText = i.need===0 ? "不要求" : ("需 "+i.need+" 條");
-          var gapText = i.need===0 ? "" : (i.deficit===0 ? " · 已齊" : " · 差 "+i.deficit+" 條");
-          return '<span class="recchip '+c+'"><b>'+esc(i.type)+'</b> '+esc(needText)+
-            ' · 目前 '+i.have+' 條'+gapText+'</span>';
+          var needText = i.need===0 ? L("不要求","Not required") : L("需 "+i.need+" 條","Need "+i.need);
+          var gapText = i.need===0 ? "" : (i.deficit===0 ? L(" · 已齊"," · complete")
+                                                          : L(" · 差 "+i.deficit+" 條"," · "+i.deficit+" short"));
+          return '<span class="recchip '+c+'"><b>'+esc(tr(i.type))+'</b> '+esc(needText)+
+            L(" · 目前 "," · have ")+i.have+L(" 條","")+gapText+'</span>';
         }).join("") + '</div>'
-      : '<p class="none-note">圖鑑未標'+tag+'推薦。</p>';
+      : '<p class="none-note">'+L("圖鑑未標"+tag+"推薦。","No "+tag.toLowerCase()+" recommendation.")+'</p>';
     return '<div class="line-group '+cls+'"><h3><span class="group-tag">'+tag+'</span>' +
       pillHtml({kind:group.kind, label:group.short}) + '<span class="hint">'+hint+'</span></h3>' + inner + '</div>';
   }
   var head;
-  if(!lv.rec) head = '<div class="panel"><h2>詞條推薦</h2><p class="note">圖鑑未標詞條推薦（評價 '+sheetChip(ch.tier)+'）。</p></div>';
-  else if(lv.rec.any) head = '<div class="panel"><h2>詞條推薦</h2><p class="note">任意詞條，不判定畢業。</p></div>';
-  else head = '<div class="panel"><h2>詞條判定：'+esc(lv.main.label)+
-    (lv.sub.hide ? "" : '／'+esc(lv.sub.label))+'</h2>' +
+  if(!lv.rec) head = '<div class="panel"><h2>'+L("詞條推薦","Line Recommendation")+'</h2><p class="note">'+L("圖鑑未標詞條推薦（評價 ","No line recommendation (tier ")+sheetChip(ch.tier)+L("）。",")")+'</p></div>';
+  else if(lv.rec.any) head = '<div class="panel"><h2>'+L("詞條推薦","Line Recommendation")+'</h2><p class="note">'+L("任意詞條，不判定畢業。","Any lines; graduation is not judged.")+'</p></div>';
+  else head = '<div class="panel"><h2>'+L("詞條判定：","Line verdict: ")+esc(lv.main.label)+
+    (lv.sub.hide ? "" : L("／"," / ")+esc(lv.sub.label))+'</h2>' +
     groupHtml(lv.main, false) + groupHtml(lv.sub, true) +
-    '<p class="legend">推薦條數空白以 4 條計，0 為不要求。爆率與爆傷同為副詞條時合併為雙爆，不計入差距，未達成不提示，達成時顯示「有達成」。下方各部位詞條中，標「主」的是主要詞條、標「副」的是副詞條；詞條底色仿照試算表下拉選單，數值在前 11 階是白條、12～14 階是藍條、最高第 15 階是黑條。</p></div>';
+    '<p class="legend">'+L("推薦條數空白以 4 條計，0 為不要求。爆率與爆傷同為副詞條時合併為雙爆，不計入差距，未達成不提示，達成時顯示「有達成」。下方各部位詞條中，標「主」的是主要詞條、標「副」的是副詞條；詞條底色仿照試算表下拉選單，數值在前 11 階是白條、12～14 階是藍條、最高第 15 階是黑條。","A blank recommended count counts as 4, and 0 means not required. When Crit Rate and Crit DMG are both sub lines they merge into Double Crit, excluded from the gap with no warning when unmet, showing \u201Cmet\u201D once achieved. In the per-part lines below, Main/Sub badges mark main and sub lines; line colors follow the sheet dropdowns — tiers 1–11 white, 12–14 blue, and the top 15th tier black.")+'</p></div>';
   var parts = PARTS.map(function(p,pi){
     var st = equipStatus(ch.recEquip[p.key], ch.mine.equip[p.key]);
     var lines = ch.lines[pi];
       var lis = lines.length ? lines.map(function(l){
         var kind = recTypes[l.type];
-        var badge = kind ? '<span class="line-badge">'+(kind==="main"?"主":"副")+'</span>' : "";
-        return '<li class="'+(kind?"rec-"+kind+" ":"")+lineTierClass(l.type,l.value)+'"><span class="line-name">'+esc(l.type)+badge+
+        var badge = kind ? '<span class="line-badge">'+(kind==="main"?L("主","Main"):L("副","Sub"))+'</span>' : "";
+        return '<li class="'+(kind?"rec-"+kind+" ":"")+lineTierClass(l.type,l.value)+'"><span class="line-name">'+esc(tr(l.type))+badge+
           '</span><span class="val">'+esc(l.value)+'%</span></li>';
       }).join("")
-      : '<li class="none">無詞條</li>';
-    return '<section class="part"><h3>'+p.label+' '+pillHtml(st)+'</h3>' +
-      '<div class="eq">我的裝備 '+sheetChip(ch.mine.equip[p.key]||"無")+' · 推薦 '+sheetChip(recEquipText(ch.recEquip[p.key]))+'</div>' +
+      : '<li class="none">'+L("無詞條","No lines")+'</li>';
+    return '<section class="part"><h3>'+tr(p.label)+' '+pillHtml(st)+'</h3>' +
+      '<div class="eq">'+L("我的裝備 ","My gear ")+sheetChip(ch.mine.equip[p.key]||"無")+L(" · 推薦 "," · Rec. ")+sheetChip(recEquipText(ch.recEquip[p.key]))+'</div>' +
       '<ul class="lines">'+lis+'</ul></section>';
   }).join("");
   return head + '<div class="parts">'+parts+'</div>';
 }
 function skillsHtml(ch){
   var data = SKILLS[ch.name];
-  var labels = ["技能1","技能2","爆裂技能"];
+  var labels = [L("技能1","Skill 1"),L("技能2","Skill 2"),L("爆裂技能","Burst Skill")];
   var html = labels.map(function(label,i){
     var st = skillStatus(ch.recSkills[i], ch.mine.skills[i]);
     var title = label, desc = null;
     if(data && data.s && data.s[i]){ title = data.s[i][0]; desc = data.s[i][1]; }
     return '<section class="skill"><div class="skill-head"><h3>'+esc(title)+'</h3>'+pillHtml(st)+'</div>' +
-      '<div class="skillbar-caption"><span>我的 <b>Lv.'+esc(ch.mine.skills[i]||"0")+' / 10</b></span>' +
-      '<span>推薦 <b>'+esc(recSkillText(ch.recSkills[i]))+'</b></span>' +
+      '<div class="skillbar-caption"><span>'+L("我的","Mine")+' <b>Lv.'+esc(ch.mine.skills[i]||"0")+' / 10</b></span>' +
+      '<span>'+L("推薦","Rec.")+' <b>'+esc(recSkillText(ch.recSkills[i]))+'</b></span>' +
       '<span>'+esc(st.label)+'</span></div>' +
       skillBarHtml(ch.recSkills[i], ch.mine.skills[i], {scale:true}) +
       (desc ? '<p class="skill-desc">'+esc(desc)+'</p>'
-            : '<p class="skill-desc">技能說明無資料。</p>') +
+            : '<p class="skill-desc">'+L("技能說明無資料。","No skill description available.")+'</p>') +
       '</section>';
   }).join("");
   if(data && data.u){
     var hasDesc = data.s && data.s.some(function(s){ return !!s[1]; });
     html += hasDesc
-      ? '<p class="src">技能說明以技能等級 10 為準，來源：<a href="'+esc(data.u)+'" target="_blank" rel="noopener">ArenaDoro 中文圖鑑</a></p>'
-      : '<p class="src">中文圖鑑尚無此角色的技能說明，技能名稱來源：<a href="'+esc(data.u)+'" target="_blank" rel="noopener">tlnd.cc 攻略</a></p>';
+      ? '<p class="src">'+L("技能說明以技能等級 10 為準，來源：","Skill descriptions are at skill level 10, source: ")+'<a href="'+esc(data.u)+'" target="_blank" rel="noopener">'+L("ArenaDoro 中文圖鑑","ArenaDoro Chinese guide")+'</a></p>'
+      : '<p class="src">'+L("中文圖鑑尚無此角色的技能說明，技能名稱來源：","The Chinese guide has no skill description for this character yet; skill names from: ")+'<a href="'+esc(data.u)+'" target="_blank" rel="noopener">'+L("tlnd.cc 攻略","tlnd.cc guide")+'</a></p>';
   }
   return html;
 }
 function collectHtml(ch){
-  return '<div class="panel"><h2>收藏品與珍藏品</h2><div class="kv">' +
-    '<div class="cell"><div class="k">我的收藏品</div><div class="v">'+(ch.mine.collect?sheetChip(ch.mine.collect):"未裝備")+'</div></div>' +
-    '<div class="cell"><div class="k">專屬珍藏品（圖鑑）</div><div class="v">'+esc(ch.treasure||"無專屬珍藏品")+'</div></div>' +
-    '<div class="cell"><div class="k">狀態</div><div class="v">'+treasurePill(ch)+'</div></div>' +
-    '<div class="cell"><div class="k">極限突破</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
+  return '<div class="panel"><h2>'+L("收藏品與珍藏品","Collection & Favorite Item")+'</h2><div class="kv">' +
+    '<div class="cell"><div class="k">'+L("我的收藏品","My Collection Item")+'</div><div class="v">'+(ch.mine.collect?sheetChip(ch.mine.collect):L("未裝備","Not equipped"))+'</div></div>' +
+    '<div class="cell"><div class="k">'+L("專屬珍藏品（圖鑑）","Favorite Item (catalog)")+'</div><div class="v">'+esc(ch.treasure||L("無專屬珍藏品","No Favorite Item"))+'</div></div>' +
+    '<div class="cell"><div class="k">'+L("狀態","Status")+'</div><div class="v">'+treasurePill(ch)+'</div></div>' +
+    '<div class="cell"><div class="k">'+L("極限突破","Limit Break")+'</div><div class="v">'+breakthroughHtml(ch.mine)+'</div></div>' +
     '</div>' +
     '<p class="legend">' + (ch.treasure
-      ? "這名角色有專屬珍藏品「"+esc(ch.treasure)+"」；收藏品欄顯示「珍藏品 ★」代表已轉成珍藏品，SR／R 代表尚未轉換。"
-      : "這名角色沒有專屬珍藏品，收藏品依一般收藏品記錄。") +
-    '圖鑑未標收藏品等級推薦，這裡只顯示目前狀態。</p></div>';
+      ? L("這名角色有專屬珍藏品「"+esc(ch.treasure)+"」；收藏品欄顯示「珍藏品 ★」代表已轉成珍藏品，SR／R 代表尚未轉換。",
+          "This character has the Favorite Item \u201C"+esc(ch.treasure)+"\u201D; \u201CFavorite Item ★\u201D in the collection column means it has been converted, while SR/R means not yet.")
+      : L("這名角色沒有專屬珍藏品，收藏品依一般收藏品記錄。",
+          "This character has no Favorite Item; the collection item is recorded as a regular one.")) +
+    L("圖鑑未標收藏品等級推薦，這裡只顯示目前狀態。",
+      "The catalog sets no collection level recommendation; only the current status is shown.")+'</p></div>';
 }
 /* ---------------- 分類說明彈窗 ----------------
    詳情頁上方標籤（評價／代碼／武器／類型／爆裂／企業／部隊／戰力）皆可點，
@@ -2374,6 +2628,125 @@ var TIER_INFO = {
   "可練":"LimoBot 圖鑑評價：可以練，不虧，但優先度排在 T 梯隊之後。",
   "退役":"LimoBot 圖鑑評價：現環境已退役，不建議投入資源；收藏或真愛另當別論。"
 };
+/* 說明彈窗英文版（武器／類型／企業／爆裂／評價／部隊介紹），中文原文在上方各 INFO 與 SQUAD_DESC */
+var WEAPON_INFO_EN = {
+  "步槍":{range:"Mid range",rate:"Full-auto · medium speed",mag:"Medium",
+    desc:"The most versatile mainstay weapon: stable mid-range damage with intuitive aiming and handling that works in most situations.",
+    traits:["Most stable hit rate and damage at mid range; falls off too close or too far","Full-auto fire with a medium Burst gauge fill rate","Highly versatile, with forgiving gear and line requirements"]},
+  "衝鋒槍":{range:"Close range",rate:"Full-auto · high speed",mag:"Large",
+    desc:"A high-rate close-range weapon with a big magazine and fast Burst gauge fill; fierce when up close.",
+    traits:["Best up close; hit rate and damage drop noticeably with distance","Fast fire rate and large magazine, great for filling the Burst gauge quickly","Low damage per shot; relies on hit count and on-hit skills"]},
+  "霰彈槍":{range:"Close range",rate:"Semi-auto · slow",mag:"Small",
+    desc:"A close-range burst weapon firing multiple pellets at once; devastating when every pellet lands point-blank, so distance is everything.",
+    traits:["Highest burst when all pellets hit the core; spread widens with distance","Especially effective against large targets and part destruction","Small magazine and frequent reloads; timing your shots matters"]},
+  "狙擊步槍":{range:"Long range",rate:"Charge · single shot",mag:"Small",
+    desc:"A charged single-shot long-range weapon; one full-charge core hit can take out a boss part.",
+    traits:["Hold to charge, release to fire; full charge deals the most damage","Stable long-range accuracy, ideal for boss parts and distant targets","Small magazine and slow fire rate; Burst gauge fills slowly"]},
+  "機槍":{range:"Mid–long range",rate:"Full-auto · spins up",mag:"Largest",
+    desc:"The largest-magazine suppression weapon; after spinning up it fires nonstop for a long time, which is its signature.",
+    traits:["Needs a brief spin-up, then fire rate and accuracy peak","Huge magazine and slow reload; built for sustained stationary fire","Steady Burst gauge fill from continuous hits; strong against crowds"]},
+  "發射器":{range:"Mid range",rate:"Charge · AoE explosion",mag:"Small",
+    desc:"A charged explosive AoE weapon that clears groups in one shot, with one of the fastest Burst gauge fill rates.",
+    traits:["Explosive AoE damage, good for mobs and parts alike","Charged shots; full charge maximizes area and damage","Small magazine, but AoE hits fill the Burst gauge fast"]}
+};
+var TYPE_INFO_EN = {
+  "火力型":{desc:"The team's damage core. Highest ATK, lowest HP and DEF; skills revolve around damage boosts and burst, and gear lines favor offensive stats like ATK, crit, and elemental advantage.",
+    traits:["High ATK; responsible for dealing damage","Low HP/DEF; needs teammates' protection","Line priority: ATK, elemental advantage, crit and other offensive stats"]},
+  "防禦型":{desc:"The team's tank. Highest HP and DEF; skills commonly taunt, shield, reduce and absorb damage, drawing enemy fire to give the damage dealers room to stand and shoot.",
+    traits:["High HP/DEF; responsible for taking hits","Common taunt, shield, and invulnerability skills","Line priority: HP, DEF and survivability"]},
+  "輔助型":{desc:"The team's source of buffs and healing. Balanced stats; skills focus on ATK buffs, Burst cooldown reduction, healing, shields, and control — the lubricant that keeps the team running.",
+    traits:["Provides buffs, healing, and cooldown reduction","Own damage is usually not the main contribution","Line priority: ATK or charge speed depending on skills"]}
+};
+var MAKER_INFO_EN = {
+  "極樂淨土":{desc:"One of the Big Three, known for military-style management. Its Nikkes are disciplined and combat-oriented, mostly handling Ark defense, police, and special operations. CEO: Ingrid."},
+  "米西利斯":{desc:"One of the Big Three, technology- and research-driven. Its Nikkes are tied to experiments and development — powerful, but often with side effects and controversy. CEO: Syuen."},
+  "泰特拉":{desc:"One of the Big Three, entertainment- and lifestyle-driven. Its Nikkes work as idols, maids, casino staff, zookeepers and more, in the freest style of the three. CEO: Mustang."},
+  "朝聖者":{desc:"Nikkes who belong to none of the Big Three and wander the surface. Mostly first-generation or legendary figures — immensely powerful, elusive, and rarer to pull than regular SSRs."},
+  "反常":{desc:"The exclusive category for collab characters — visitors from other worlds. They belong to no Ark manufacturer and use their own Abnormal manufacturer gear."},
+  "極樂淨土「超標準」":{desc:"Elysion's Overspec Nikke: built to Pilgrim-level specs, far beyond regular manufacturer Nikkes, with a Pilgrim-like pull rate."},
+  "米西利斯「超標準」":{desc:"Missilis's Overspec Nikke: built to Pilgrim-level specs, far beyond regular manufacturer Nikkes, with a Pilgrim-like pull rate."},
+  "泰特拉「超標準」":{desc:"Tetra's Overspec Nikke: built to Pilgrim-level specs, far beyond regular manufacturer Nikkes, with a Pilgrim-like pull rate."}
+};
+var BURST_INFO_EN = {
+  "I":{desc:"Burst Stage I, usually the opener for buffs, healing, or cooldown reduction. A team needs at least one Burst I to start the full I → II → III Burst chain."},
+  "II":{desc:"Burst Stage II, mostly buffs, shields, or sub-DPS, taking over from I and handing the stage to III. Without a Burst II the chain breaks and Full Burst never happens."},
+  "III":{desc:"Burst Stage III, the team's main burst source; activating it triggers 10 seconds of Full Burst (increased damage). Most Burst IIIs have a 40s cooldown, so teams often bring two to alternate."},
+  "Λ":{desc:"All-stage Burst (Λ): can fill Burst I, II, or III as the team needs, giving the most flexible team building. Only a very few characters in the catalog have it."}
+};
+var TIER_INFO_EN = {
+  "T0":"The highest LimoBot tier: a meta-defining pick. Max her first; resources go to her before anyone else.",
+  "T1":"LimoBot's first tier: a mainstay worth investing in properly.",
+  "T1輔助":"LimoBot tier: a first-tier support whose buffs/healing are highly valuable. Prioritize her.",
+  "T2":"LimoBot's second tier: capable with real use cases; invest when resources allow.",
+  "T2輔助":"LimoBot tier: a second-tier support, useful in specific teams or situations.",
+  "T3":"LimoBot's third tier: average strength; invest if you like her or need the slot filled.",
+  "特化輔助":"LimoBot tier: a specialist support with low general use, but irreplaceable in the right situation (specific bosses/mechanics).",
+  "可練":"LimoBot tier: fine to invest in — not a waste, but lower priority than the T tiers.",
+  "退役":"LimoBot tier: retired in the current meta; not recommended for resources, unless for collection or love."
+};
+var SQUAD_DESC_EN = {
+  "777部隊":"The Nikke squad working at Coin Rush, the largest game center in the Ark, providing top-quality service to citizens who come daily to try their luck.",
+  "A.C.P.U.":"A mobile patrol squad responsible for order in the Ark. Ordinary people don't know they are Nikkes.",
+  "B.S.T.":"A special squad under A.C.P.U., temporarily formed to resolve the NEO virus crisis that erupted in the Ark.",
+  "M.M.R.":"The Central Government army's Ark weapons development division, with technical support from Missilis. Officially the Missilis Military Research Center, abbreviated M.M.R.",
+  "NERV":"A special agency directly under the United Nations, fighting the unknown enemy known as Angels with the general-purpose humanoid decisive weapons, Evangelions.",
+  "T.T. STAR":"The Ark's rising star once more: a two-member idol unit of Mint and Prika. Formerly underground idols, they began rising like a nova after a certain performance. Full name: Twinkle Twin Star.",
+  "WILLE":"The anti-NERV organization led by Captain Misato Katsuragi, formed to destroy NERV and all its EVA units. Even so, the goal of preventing the end of the world remains unchanged.",
+  "三角部隊":"The Ark's threat control squad. Representing the Central Government army, they guard the Ark's interior. No one else knows they are Nikkes.",
+  "倒帶部隊":"A squad that performs cheerleading at sports events and festivals, hoping their energetic cheers reach across the whole Ark and change many things.",
+  "偵查者部隊":"A squad that scouts surface threats, usually taking the lead on missions and excelling at communications, search, and vigilance.",
+  "克重部隊":"One of the trial squads for the T.A.V:H., a Nikke vehicle under development at Missilis Industry. The rideable humanoid robot and its pilot Nikke count as one squad member. Outstanding performance and versatility, but high production cost.",
+  "六翼天使部隊":"A medical support squad operated by Tetra, made up of a kind and capable medical team.",
+  "協議部隊":"A squad under the Central Strategic Intelligence Agency, gathering information in the Ark through both direct deployment and hacking.",
+  "危險席部隊":"A secret squad formed to assassinate 'people' harmful to the Ark and humanity. An institution called the Judges first locks onto a target, then assigns a Nikke to investigate the 'facts' and decide on assassination. A wrong judgment costs the Nikke her life.",
+  "反擊部隊":"A ragtag squad taken over by a newly graduated commander from the military academy, stationed at the Outpost and carrying out various combat missions.",
+  "召回釋放部隊":"Under the Memory Control Room, formed to research how far a Nikke's memory boundaries can reach. Its Nikkes have their memories periodically wiped.",
+  "咖啡廳甜心部隊":"Tetra's exclusive Terminator squad. They normally take commissions in a café, so few know they are Terminators.",
+  "墨堤斯部隊":"A high-combat-power squad born only for battle, gathering Missilis's cutting-edge technology; people call them heroes.",
+  "外來者部隊":"An underground squad of people from the Outer Rim, the slums outside the Ark. All members wear collars that detonate if they fail. Officially they belong to the Central Intelligence Management Room.",
+  "外界部隊":"A special suppression squad that subdues Irregulars by force. Their existence is nearly classified, mysterious even among Nikkes.",
+  "大師之手部隊":"The Central Government army's ceremonial squad, active as musicians to preserve and promote surface music and raise the Ark's cultural refinement.",
+  "女神戰隊-方舟遊俠":"Heroes on TV, appearing in the Ark's popular show 'Goddess Squadron – Ark Rangers' and bringing dreams and hope to children. Though they each live different lives, a seed of becoming 'true heroes' sleeps in a corner of their hearts.",
+  "女神部隊":"The Goddesses of Victory, humanity's hope. As the name alone says, they are truly the strongest squad in history.",
+  "孵化器部隊":"A special squad for Nikkes with potential that has yet to awaken. Those gathered here usually contributed nothing to their original squad or were punished and expelled for mistakes. Though called a squad, it is a unit awaiting disposal, so there is no member limit.",
+  "學術界部隊":"A training Nikke squad developed by Elysion after noticing the potential of M.M.R. Vocational School. They bear the heavy task of training outstanding Nikkes to reclaim the surface.",
+  "宙斯盾部隊":"A naval squad formed for sea battles. Every Nikke in it can swim, and they own the Rapture warship Admire. But the underground Ark has no sea, so the Admire can only train in a pool, drawing much ridicule.",
+  "寄葉":"A squad aiming to reclaim Earth from the machine lifeforms. Its members have no names, only code designations.",
+  "專屬女僕部隊":"A lifestyle squad manufactured by Tetra to improve human quality of life, assisting with housework. Each member excels at cleaning, cooking, laundry, and more, and any Ark citizen can request their service.",
+  "小加農砲部隊":"An artillery squad with super firepower, protecting facilities from Rapture destruction and reporting to headquarters once a facility is confirmed safe.",
+  "心之怪盜團":"A phantom thief group secretly active to change the hearts of 'corrupt adults' harboring distorted desires. Ordinary students by day, after school they infiltrate the cognitive world known as Palaces to steal the 'Treasure' at the root of distorted hearts.",
+  "快樂動物園部隊":"A squad managing the Ark's animals. For anything animal-related they are more passionate and self-sacrificing than anyone, dreaming of the day humanity reclaims the surface and plays with animals in nature.",
+  "惡魔獵人":"A group of devil hunters who hunt devils, belonging to the Public Safety division.",
+  "愛蜜莉雅陣營":"The camp supporting Emilia, a candidate in the royal selection to decide the next ruler of the Dragon Kingdom of Lugunica.",
+  "校園社團部隊":"A student group at M.M.R. Vocational School, a school dedicated to improving Nikke performance through acquired education, gathering many top students with extracurricular activities for real combat experience.",
+  "植物園部隊":"A squad cultivating plants in the Ark's gardens, tending and preserving plants brought back from the surface in a dedicated garden.",
+  "無極限部隊":"A special squad that opens up and guards the frigid zones, rescuing Nikkes lost deep in the cold and guiding them to the Ark.",
+  "無限軌道部隊":"The Ark's railway division, responsible for protecting, operating, and maintaining the trains.",
+  "熱銷如潮部隊":"A squad established to preserve the civilization and history of the surface and humanity and to record the Ark's history, keeping many lost items and paper books excavated from the surface and making books themselves.",
+  "特種部隊":"Elysion's strongest squad, a legend among combat squads whose members are all experts among experts. Every time they return from a mission the members are unharmed, earning them the name of miracle squad.",
+  "生命補藥部隊":"Tetra's lifestyle sports division, aiming to improve human quality of life rather than combat.",
+  "異端者":"Traitors to humanity, the Rapture Queen's elite — a collective name for Nikkes who have become Raptures.",
+  "白騎士部隊":"Collectively called White Knight: Pilgrims who call an ancient castle on the surface the 'Crown Kingdom' and use it as their base, currently keen on recruiting more kingdom subjects.",
+  "監督者部隊":"An inspection squad that audits the Ark's funds and personnel movements for improper gains, acting on the creed that 'no one is completely clean!' They hold higher data access than ordinary Nikkes.",
+  "真善美部隊":"A Nikke squad imprisoned in the Rehabilitation Center, a prison for serious offenders, made up of Missilis Industry experiments each with unique abilities. Not all are held for heinous crimes; some are there because their abilities themselves are very dangerous.",
+  "秘幕秩序部隊":"The Central Government's secret covenant surveillance squad, witnessing the Ark's secret covenants and supervising whether they are kept. Their very existence is top secret, known to only a handful.",
+  "第七騰空小隊":"A squad dispatched by Mother Sphere to reclaim Earth; Eve belongs to it. Their goal is to eliminate the Naytiba.",
+  "第二騰空小隊":"A squad dispatched by Mother Sphere to reclaim Earth; Raven belongs to it. Their goal is to eliminate the Naytiba.",
+  "繼承者部隊":"Pilgrims equipped with cutting-edge technology, fighting to reclaim the surface but not obeying human command — humanity's last hope on the surface, and also its greatest threat.",
+  "耀眼珍珠部隊":"A squad of graduating-class students from M.M.R. Vocational School; only one-in-a-hundred outstanding Nikkes can enter the graduating class.",
+  "自稱特別搜查隊":"A student organization investigating the serial murders in the rural town of Inaba, traveling between the TV world and reality in pursuit of a truth the police cannot reach.",
+  "莉可莉可咖啡廳":"A café staffed by Chisato Nishikigi, Takina Inoue, and Kurumi — one of DA's many branches, outwardly operating as an ordinary café.",
+  "警備衛士部隊":"A special squad produced to capture Raptures, doing their best to capture them intact and hand them to Ark researchers.",
+  "超地平線部隊":"An air force squad formed for aerial combat. Affected by the Tyrant-class Rapture Storm Bringer, they cannot fly on the surface for over an hour, so they currently focus on transporting resource collection squads.",
+  "達蘭特部隊":"A merchant alliance squad formed at the Central Government's suggestion, made up of businesspeople skilled in their fields who carry out missions to boost the Ark's economy.",
+  "遠古故事部隊":"Second-generation fairy tale models, built to specs surpassing the Goddess squad as the name suggests — yet for some reason their official combat record is zero.",
+  "開拓者部隊":"Nikkes wandering the surface, also called Pilgrims, each roaming for different purposes while protecting humanity.",
+  "電力衝擊部隊":"A squad dedicated to researching and developing electronic devices, cooperating with M.M.R. to create various devices that greatly contributed to expanding the Ark's infrastructure.",
+  "非凡工具部隊":"A construction support squad seen at every construction site in the Ark, known as the all-purpose work squad.",
+  "食用油部隊":"A squad that collects, analyzes, and researches edible surface food. Bready never wastes hard-to-find surface food and analyzes it after one taste; Crust uses that data to research and make substitute foods. Recently they focus on more varied, better-tasting food to improve Ark citizens' quality of life.",
+  "首席女歌手部隊":"Tetra's pop singer squad, each a leader in her field, specially managed by the Central Government for their strong influence on popular culture.",
+  "黑道女王部隊":"A squad Tetra formed to control the Ark's dark side, known as the 'shady zone', made up of leaders of the underworld's three great organizations: Seimeikai, Peony Association, and Hedonia."
+};
 var infoLastFocus = null;
 function infoHero(iconHtml, name, desc, metaTags){
   return '<div class="info-hero">' + (iconHtml||"") +
@@ -2410,24 +2783,26 @@ function codeWheelSvg(current){
   }).join("");
   var circles=CODE_CYCLE.map(function(c){
     var p=nodes[c], col=(SHEET_COLORS[c]||["#eef0f2","#17191c"]), iw=54, ih=62;
-    return '<g class="cw-node'+(c===current?" on":"")+'"><title>'+esc(c)+'代碼</title>' +
+    return '<g class="cw-node'+(c===current?" on":"")+'"><title>'+esc(L(c+"代碼",tr(c)+" Code"))+'</title>' +
       '<circle class="cw-ring" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="36"/>' +
       (CODE_ICONS[c] ? '<image href="'+esc(CODE_ICONS[c])+'" x="'+(p[0]-iw/2).toFixed(1)+
         '" y="'+(p[1]-ih/2).toFixed(1)+'" width="'+iw+'" height="'+ih+
         '" preserveAspectRatio="xMidYMid meet"/>' : "") +
-      '<rect class="cw-label" x="'+(p[0]-21).toFixed(1)+'" y="'+(p[1]+33).toFixed(1)+
-        '" width="42" height="18" rx="9" style="fill:'+col[0]+'"/>' +
+      '<rect class="cw-label" x="'+(p[0]-(LANG==="en"?34:21)).toFixed(1)+'" y="'+(p[1]+33).toFixed(1)+
+        '" width="'+(LANG==="en"?68:42)+'" height="18" rx="9" style="fill:'+col[0]+'"/>' +
       '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+46).toFixed(1)+
-        '" style="fill:'+col[1]+'">'+esc(c)+'</text></g>';
+        '" style="fill:'+col[1]+'">'+esc(tr(c))+'</text></g>';
   }).join("");
-  return '<svg class="code-wheel" viewBox="0 0 320 276" role="img" aria-label="五代碼相剋圖：'+
-    esc(CODE_CYCLE.join("剋"))+'，循環相剋。用途：優越代碼傷害 +10%">' +
+  return '<svg class="code-wheel" viewBox="0 0 320 276" role="img" aria-label="'+
+    L("五代碼相剋圖："+esc(CODE_CYCLE.join("剋"))+"，循環相剋。用途：優越代碼傷害 +10%",
+      "Five-code advantage wheel: "+esc(CODE_CYCLE.map(tr).join(" beats "))+
+      ", in a cycle. Effect: elemental advantage damage +10%")+'">' +
     '<defs><marker id="cwArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
     '<path d="M0 0L10 5L0 10z" fill="#8a929c"/></marker></defs>' +
     arrows + circles +
     '<g class="cw-center" aria-hidden="true">' +
-    '<text class="cw-center-k" x="163" y="121">用途</text>' +
-    '<text class="cw-center-v" x="160" y="142">優越代碼傷害</text>' +
+    '<text class="cw-center-k" x="163" y="121">'+L("用途","EFFECT")+'</text>' +
+    '<text class="cw-center-v" x="160" y="142">'+L("優越代碼傷害","Elemental DMG")+'</text>' +
     '<text class="cw-center-n" x="160" y="165">+10%</text></g></svg>';
 }
 function squadInfoHtml(ch){
@@ -2435,104 +2810,122 @@ function squadInfoHtml(ch){
   var ownedCount=members.filter(function(c){ return c.mine.owned; }).length;
   var logo=SQUAD_ICONS[ch.squad]
     ? '<span class="squad-logo-wrap"><img class="squad-logo" src="'+esc(SQUAD_ICONS[ch.squad])+
-      '" alt="'+esc(ch.squad)+' 部隊 Logo"></span>'
+      '" alt="'+esc(tr(ch.squad))+L(" 部隊 Logo"," squad logo")+'"></span>'
     : "";
-  var meta='<span class="tag">成員 '+members.length+' 名</span>' +
-    '<span class="tag">已取得 '+ownedCount+' / '+members.length+'</span>';
+  var meta='<span class="tag">'+L("成員 "+members.length+" 名",members.length+" members")+'</span>' +
+    '<span class="tag">'+L("已取得 ","Owned ")+ownedCount+' / '+members.length+'</span>';
   var cards=members.map(function(m){
     var src=displayImg(m);
     return '<button type="button" class="member-card'+(m.mine.owned?"":" notowned")+
       (m.name===ch.name?" current":"")+'" data-member="'+esc(m.name)+'" '+
-      'aria-label="查看 '+esc(m.name)+' 詳情（'+(m.mine.owned?"已取得":"未取得")+'）">' +
+      'aria-label="'+L("查看 "+esc(dispName(m))+" 詳情（"+(m.mine.owned?"已取得":"未取得")+"）",
+        "View "+esc(dispName(m))+" details ("+(m.mine.owned?"owned":"not owned")+")")+'">' +
       '<span class="m-portrait">' +
       (src ? '<img src="'+esc(src)+'" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
-      '<span class="m-owned'+(m.mine.owned?" yes":"")+'">'+(m.mine.owned?"已取得":"未取得")+'</span>' +
-      (m.tier ? '<span class="m-tier"'+sheetStyle(m.tier)+'>'+esc(m.tier)+'</span>' : "") +
-      '</span><span class="m-name">'+esc(m.name)+'</span></button>';
+      '<span class="m-owned'+(m.mine.owned?" yes":"")+'">'+(m.mine.owned?L("已取得","Owned"):L("未取得","Not owned"))+'</span>' +
+      (m.tier ? '<span class="m-tier"'+sheetStyle(m.tier)+'>'+esc(tr(m.tier))+'</span>' : "") +
+      '</span><span class="m-name">'+esc(dispName(m))+'</span></button>';
   }).join("");
-  return infoHero(logo, ch.squad, SQUAD_DESC[ch.squad]||"", meta) +
-    infoSec("部隊成員（點卡片跳到該角色詳情）", '<div class="member-grid">'+cards+'</div>');
+  return infoHero(logo, tr(ch.squad),
+      L(SQUAD_DESC[ch.squad]||"", SQUAD_DESC_EN[ch.squad]||SQUAD_DESC[ch.squad]||""), meta) +
+    infoSec(L("部隊成員（點卡片跳到該角色詳情）","Squad Members (tap a card for details)"),
+      '<div class="member-grid">'+cards+'</div>');
 }
-function openInfo(kind){
+function openInfo(kind, keep){
+  infoKind = kind;
   var ch=state.current; if(!ch) return;
   var title="", body="";
-  if(kind==="squad" && ch.squad){ title="部隊資訊"; body=squadInfoHtml(ch); }
+  if(kind==="squad" && ch.squad){ title=L("部隊資訊","Squad Info"); body=squadInfoHtml(ch); }
   else if(kind==="code" && ch.code){
-    title="代碼資訊";
-    body=infoHero(iconImg(CODE_ICONS[ch.code],"big-icon"), ch.code+"代碼",
-      "攻擊剋制代碼的敵人時，傷害提升 10%（優越代碼傷害）。",
+    title=L("代碼資訊","Code Info");
+    body=infoHero(iconImg(CODE_ICONS[ch.code],"big-icon"), L(ch.code+"代碼",tr(ch.code)+" Code"),
+      L("攻擊剋制代碼的敵人時，傷害提升 10%（優越代碼傷害）。",
+        "Damage increases by 10% when attacking an enemy of the code you have advantage over (elemental advantage damage)."),
       codeTag(ch.code)) +
-      infoSec("五代碼相剋圖（箭頭指向被剋制的代碼）", codeWheelSvg(ch.code)) +
-      infoKv([["剋制", sheetChip(CODE_BEATS[ch.code])+" 傷害 +10%"],
-              ["被剋制", sheetChip(CODE_WEAK[ch.code])]]);
+      infoSec(L("五代碼相剋圖（箭頭指向被剋制的代碼）",
+        "Five-Code Advantage Wheel (arrows point to the code beaten)"), codeWheelSvg(ch.code)) +
+      infoKv([[L("剋制","Strong against"), sheetChip(CODE_BEATS[ch.code])+L(" 傷害 +10%"," DMG +10%")],
+              [L("被剋制","Weak against"), sheetChip(CODE_WEAK[ch.code])]]);
   }
   else if(kind==="weapon" && ch.weapon){
-    var w=WEAPON_INFO[ch.weapon]||{}, ws=WEAPON_STATS[ch.name];
-    title="武器資訊";
+    var w=WEAPON_INFO[ch.weapon]||{}, we=WEAPON_INFO_EN[ch.weapon]||{}, ws=WEAPON_STATS[ch.name];
+    title=L("武器資訊","Weapon Info");
     var wcells = ws ? [
-        ["武器名", esc(ws[0])],
-        ["彈匣容量", ws[1]+" 發"],
-        ["裝彈時間", ws[2]+" 秒"],
-        ws[7]!=null ? ["蓄力時間", ws[7]+" 秒"]
-                    : ["射速", esc(FIRE_RATE_EX[ch.name]||FIRE_RATE[ch.weapon]||"—")],
-        ws[7]!=null ? ["滿蓄力傷害", ws[8]+"%"] : ["最佳射程", esc(w.range||"—")],
-        ["每發傷害", ws[3]+"% ATK"+(DUAL_HIT[ch.name]?" × 2（雙持）":"")],
-        ["核心傷害", ws[4]+"%"],
-        ["爆裂量表填充", ws[5]+"%／發"]
-      ] : [["英文", esc(w.en||"—")],["最佳射程", esc(w.range||"—")],
-        ["射擊方式", esc(w.rate||"—")],["彈匣", esc(w.mag||"—")]];
-    body=infoHero(iconImg(WEAPON_ICONS[ch.weapon],"big-icon weapon-big"), ch.weapon, w.desc||"",
-      weaponTag(ch.weapon)) +
-      infoSec(ws ? ch.name+" 的武器數值" : "武器特性", infoKv(wcells)) +
-      (w.traits ? infoSec("使用要點", infoTraits(w.traits)) : "");
+        [L("武器名","Weapon Name"), esc(ws[0])],
+        [L("彈匣容量","Magazine"), ws[1]+L(" 發"," rounds")],
+        [L("裝彈時間","Reload Time"), ws[2]+L(" 秒","s")],
+        ws[7]!=null ? [L("蓄力時間","Charge Time"), ws[7]+L(" 秒","s")]
+                    : [L("射速","Fire Rate"),
+                       esc(fireRateText(FIRE_RATE_EX[ch.name]||FIRE_RATE[ch.weapon]||"—"))],
+        ws[7]!=null ? [L("滿蓄力傷害","Full Charge DMG"), ws[8]+"%"]
+                    : [L("最佳射程","Optimal Range"), esc(L(w.range,we.range)||"—")],
+        [L("每發傷害","DMG per Shot"), ws[3]+"% ATK"+(DUAL_HIT[ch.name]?L(" × 2（雙持）"," × 2 (dual-wield)"):"")],
+        [L("核心傷害","Core DMG"), ws[4]+"%"],
+        [L("爆裂量表填充","Burst Gauge Fill"), ws[5]+L("%／發","%/shot")]
+      ] : [[L("英文","Chinese"), esc(L(w.en,ch.weapon)||"—")],
+        [L("最佳射程","Optimal Range"), esc(L(w.range,we.range)||"—")],
+        [L("射擊方式","Fire Mode"), esc(L(w.rate,we.rate)||"—")],
+        [L("彈匣","Magazine"), esc(L(w.mag,we.mag)||"—")]];
+    body=infoHero(iconImg(WEAPON_ICONS[ch.weapon],"big-icon weapon-big"), tr(ch.weapon),
+      L(w.desc||"", we.desc||""), weaponTag(ch.weapon)) +
+      infoSec(ws ? L(ch.name+" 的武器數值", dispName(ch)+"'s Weapon Stats")
+                 : L("武器特性","Weapon Traits"), infoKv(wcells)) +
+      (w.traits ? infoSec(L("使用要點","Tips"), infoTraits(L(w.traits, we.traits||w.traits))) : "");
   }
   else if(kind==="type" && ch.type){
-    var t=TYPE_INFO[ch.type]||{};
-    title="類型資訊";
-    body=infoHero(iconImg(TYPE_ICONS[ch.type],"big-icon type-big"), ch.type, t.desc||"", sheetTag(ch.type)) +
-      (t.traits ? infoSec("定位要點", infoTraits(t.traits)) : "");
+    var t=TYPE_INFO[ch.type]||{}, te=TYPE_INFO_EN[ch.type]||{};
+    title=L("類型資訊","Class Info");
+    body=infoHero(iconImg(TYPE_ICONS[ch.type],"big-icon type-big"), tr(ch.type),
+      L(t.desc||"", te.desc||""), sheetTag(ch.type)) +
+      (t.traits ? infoSec(L("定位要點","Role Notes"), infoTraits(L(t.traits, te.traits||t.traits))) : "");
   }
   else if(kind==="maker" && ch.maker){
-    var mk=MAKER_INFO[ch.maker]||{};
+    var mk=MAKER_INFO[ch.maker]||{}, mke=MAKER_INFO_EN[ch.maker]||{};
     var same=state.chars.filter(function(c){ return c.maker===ch.maker; });
     var sameOwned=same.filter(function(c){ return c.mine.owned; }).length;
-    title="企業資訊";
-    body=infoHero(iconImg(MAKER_ICONS[ch.maker],"big-icon maker-big"), ch.maker, mk.desc||"",
-      makerTag(ch.maker)) +
-      infoSec("圖鑑統計", infoKv([["英文", esc(mk.en||"—")],
-        ["圖鑑角色", same.length+" 名"],["已取得", sameOwned+" / "+same.length]]));
+    title=L("企業資訊","Manufacturer Info");
+    body=infoHero(iconImg(MAKER_ICONS[ch.maker],"big-icon maker-big"), tr(ch.maker),
+      L(mk.desc||"", mke.desc||""), makerTag(ch.maker)) +
+      infoSec(L("圖鑑統計","Catalog Stats"), infoKv([[L("英文","Chinese"), esc(L(mk.en,ch.maker)||"—")],
+        [L("圖鑑角色","Catalog Characters"), L(same.length+" 名",String(same.length))],
+        [L("已取得","Owned"), sameOwned+" / "+same.length]]));
   }
   else if(kind==="burst" && ch.burst){
-    var bs=BURST_SHORT[ch.burst]||ch.burst, bi=BURST_INFO[bs]||{};
-    title="爆裂資訊";
+    var bs=BURST_SHORT[ch.burst]||ch.burst, bi=BURST_INFO[bs]||{}, bie=BURST_INFO_EN[bs]||{};
+    title=L("爆裂資訊","Burst Info");
     body=infoHero(BURST_ICONS[bs] ? '<img class="big-icon" src="'+esc(BURST_ICONS[bs])+'" alt="">' : "",
-      "爆裂 "+bs, bi.desc||"", burstTag(ch.burst)) +
-      infoSec("爆裂鏈", infoKv([["順序","I → II → III"],["全爆裂","10 秒傷害提升"],
-        ["爆裂冷卻", (WEAPON_STATS[ch.name] ? WEAPON_STATS[ch.name][6]+" 秒" : "—")]]));
+      L("爆裂 "+bs,"Burst "+bs), L(bi.desc||"", bie.desc||""), burstTag(ch.burst)) +
+      infoSec(L("爆裂鏈","Burst Chain"), infoKv([[L("順序","Order"),"I → II → III"],
+        [L("全爆裂","Full Burst"), L("10 秒傷害提升","10s increased damage")],
+        [L("爆裂冷卻","Burst Cooldown"),
+         (WEAPON_STATS[ch.name] ? WEAPON_STATS[ch.name][6]+L(" 秒","s") : "—")]]));
   }
   else if(kind==="tier" && ch.tier){
-    title="評價資訊";
-    body=infoHero("", ch.tier, TIER_INFO[ch.tier]||"", sheetTag(ch.tier)) +
-      infoSec("評價梯隊（高 → 低）", '<div class="info-meta" style="justify-content:flex-start;margin-top:0">' +
+    title=L("評價資訊","Tier Info");
+    body=infoHero("", tr(ch.tier), L(TIER_INFO[ch.tier]||"", TIER_INFO_EN[ch.tier]||""), sheetTag(ch.tier)) +
+      infoSec(L("評價梯隊（高 → 低）","Tier Order (High → Low)"), '<div class="info-meta" style="justify-content:flex-start;margin-top:0">' +
         TIERS.map(function(x){ return sheetTag(x); }).join("") + '</div>' +
-        '<p style="margin-top:9px">評價來自 LimoBot 圖鑑，代表培養優先度；實際強度仍看隊伍搭配與場合。</p>');
+        '<p style="margin-top:9px">'+L("評價來自 LimoBot 圖鑑，代表培養優先度；實際強度仍看隊伍搭配與場合。",
+          "Tiers come from the LimoBot catalog and indicate investment priority; actual strength still depends on team composition and situation.")+'</p>');
   }
   else if(kind==="power" && ch.mine.power!=null){
-    title="戰力資訊";
-    body=infoHero("", "戰力 "+fmtPower(ch.mine.power),
-      "來自「冰淇淋妮姬列表」已取得分頁同步的戰鬥力，圖鑑預設依戰力高 → 低排序。",
-      '<span class="tag power-tag">戰力 '+fmtPower(ch.mine.power)+'</span>') +
-      infoSec("排名", infoKv([["戰力名次", ch.powerRank!=null ? "第 "+ch.powerRank+" 名" : "—"],
-        ["極限突破", esc(breakthroughLabel(ch.mine))]]));
+    title=L("戰力資訊","CP Info");
+    body=infoHero("", L("戰力 ","CP ")+fmtPower(ch.mine.power),
+      L("來自「冰淇淋妮姬列表」已取得分頁同步的戰鬥力，圖鑑預設依戰力高 → 低排序。",
+        "Combat power synced from the Owned tab of the Ice Cream Nikke List; the catalog sorts by CP high → low by default."),
+      '<span class="tag power-tag">'+L("戰力 ","CP ")+fmtPower(ch.mine.power)+'</span>') +
+      infoSec(L("排名","Ranking"), infoKv([[L("戰力名次","CP Rank"),
+          ch.powerRank!=null ? L("第 "+ch.powerRank+" 名","#"+ch.powerRank) : "—"],
+        [L("極限突破","Limit Break"), esc(breakthroughLabel(ch.mine))]]));
   }
   else return;
   document.getElementById("infoTitle").textContent=title;
   document.getElementById("infoBody").innerHTML=body;
   var modal=document.getElementById("infoModal");
-  infoLastFocus=document.activeElement;
+  if(!keep) infoLastFocus=document.activeElement;
   modal.hidden=false;
   modal.querySelector(".info-card").scrollTop=0;
-  document.getElementById("infoClose").focus({preventScroll:true});
+  if(!keep) document.getElementById("infoClose").focus({preventScroll:true});
   Array.prototype.forEach.call(
     document.getElementById("infoBody").querySelectorAll("[data-member]"), function(btn){
     btn.addEventListener("click", function(){
@@ -2544,13 +2937,14 @@ function openInfo(kind){
       document.getElementById("overlay").classList.remove("just-opened");
       renderDetail(); markLoadedImages();
       document.getElementById("overlay").scrollTop=0;
-      history.replaceState(null,"","#/char/"+encodeURIComponent(target.name));
+      history.replaceState(null,"",hashFor("char/"+encodeURIComponent(target.name)));
     });
   });
 }
 function closeInfo(skipFocus){
   var modal=document.getElementById("infoModal");
   if(!modal || modal.hidden) return;
+  infoKind=null;
   modal.hidden=true;
   if(!skipFocus && infoLastFocus && document.contains(infoLastFocus))
     infoLastFocus.focus({preventScroll:true});
@@ -2572,7 +2966,7 @@ function renderDetail(){
   if(lbEl && lbEl.parentNode === pageEl) document.body.appendChild(lbEl);
   if(lbEl && !standOpen && !lbEl.hidden){ lbEl.hidden = true; lbEl.classList.remove("open"); lbEl.style.height = "";
     lbEl.querySelector(".lb-in").appendChild(document.getElementById("lbClose")); }
-  var tabs = [["overview","總覽比較"],["equip","裝備詞條"],["skills","技能等級"],["collect","收藏品"]];
+  var tabs = [["overview",L("總覽比較","Overview")],["equip",L("裝備詞條","Gear & Lines")],["skills",L("技能等級","Skill Levels")],["collect",L("收藏品","Collection")]];
   var body = state.tab==="equip" ? equipHtml(ch)
     : state.tab==="skills" ? skillsHtml(ch)
     : state.tab==="collect" ? collectHtml(ch)
@@ -2586,14 +2980,15 @@ function renderDetail(){
     burstTag(ch.burst, "burst"),
     makerTag(ch.maker, "maker"),
     squadTag(ch.squad, "squad"),
-    ch.mine.power!=null ? '<button type="button" class="tag power-tag" data-info="power" aria-haspopup="dialog" title="查看戰力說明">戰力 '+fmtPower(ch.mine.power)+'</button>' : ""
+    ch.mine.power!=null ? '<button type="button" class="tag power-tag" data-info="power" aria-haspopup="dialog" title="'+L("查看戰力說明","View CP info")+'">'+L("戰力 ","CP ")+fmtPower(ch.mine.power)+'</button>' : ""
   ].join("");
   document.getElementById("detailPage").innerHTML =
     '<div class="detail-head"><div class="detail-head-in">' +
       portraitHtml(ch,"detail-portrait") +
       '<div class="detail-title"><div class="detail-name"><div class="detail-name-row">' +
-        '<h1>'+esc(ch.name)+'</h1>'+breakthroughHtml(ch.mine)+'</div>' +
-      '<div class="en">'+esc([ch.nick,ch.en].filter(Boolean).join(" · "))+'</div></div>' +
+        '<h1>'+esc(dispName(ch))+'</h1>'+breakthroughHtml(ch.mine)+'</div>' +
+      '<div class="en">'+esc((LANG==="en" ? [ch.name,ch.nick] : [ch.nick,ch.en])
+        .filter(Boolean).join(" · "))+'</div></div>' +
       '<div class="detail-tags">'+tags+'</div></div>' +
     '</div></div>' +
     '<div class="detail-body">' +
@@ -2641,7 +3036,7 @@ function openDetail(name, tab){
   document.body.style.overflow = "hidden";
   renderDetail();
   markLoadedImages();
-  var hash = "#/char/" + encodeURIComponent(name);
+  var hash = hashFor("char/" + encodeURIComponent(name));
   if(location.hash !== hash && location.hash !== hash + "/stand")
     history.pushState(null,"",hash);
   document.getElementById("backBtn").focus({preventScroll:true});
@@ -2655,7 +3050,7 @@ function closeDetail(){
   document.body.style.overflow = "";
   /* 返回圖鑑回到進詳情前的顯示模式：列表模式 hash 是 #/list，卡片模式無 hash；
      系統返回進來的話 hash 已是目標，不重複疊歷史 */
-  var homeHash = state.view==="list" ? "#/list" : "";
+  var homeHash = hashFor(state.view==="list" ? "list" : "");
   if(location.hash !== homeHash)
     history.pushState(null,"",homeHash || location.pathname+location.search);
   window.scrollTo(0, state.scrollY);
@@ -2696,8 +3091,10 @@ function updateDetailNav(){
   var nextBtn = document.getElementById("detailNext");
   prevBtn.disabled = !nb.prev;
   nextBtn.disabled = !nb.next;
-  var prevLabel = nb.prev ? "上一位角色：" + nb.prev.name : "上一位角色（已是第一位）";
-  var nextLabel = nb.next ? "下一位角色：" + nb.next.name : "下一位角色（已是最後一位）";
+  var prevLabel = nb.prev ? L("上一位角色："+dispName(nb.prev),"Previous character: "+dispName(nb.prev))
+                          : L("上一位角色（已是第一位）","Previous character (already first)");
+  var nextLabel = nb.next ? L("下一位角色："+dispName(nb.next),"Next character: "+dispName(nb.next))
+                          : L("下一位角色（已是最後一位）","Next character (already last)");
   prevBtn.setAttribute("aria-label", prevLabel); prevBtn.title = prevLabel;
   nextBtn.setAttribute("aria-label", nextLabel); nextBtn.title = nextLabel;
   /* 按到盡頭時焦點不要掉到 body，移到另一側按鈕 */
@@ -2746,7 +3143,7 @@ function switchDetail(dir){
   /* 保留捲動位置（新頁較短時夾到可捲範圍），舊頁複本對齊同一位置滑出 */
   st = Math.min(st, Math.max(0, ov.scrollHeight - ov.clientHeight));
   ov.scrollTop = st;
-  history.replaceState(null,"","#/char/" + encodeURIComponent(target.name));
+  history.replaceState(null,"",hashFor("char/" + encodeURIComponent(target.name)));
   if(!ghost) return;
   var token = slideToken;
   var opts = {duration:420, easing:"cubic-bezier(.3,.7,.25,1)", fill:"forwards"};
@@ -2782,10 +3179,11 @@ window.addEventListener("popstate", function(){
   /* 全身模式用箭頭／Esc 收合時會 history.back() 回到詳情條目，
      這次 popstate 只是同步歷史、不要再動作 */
   if(lbPopSuppress){ lbPopSuppress = false; return; }
-  var m = /^#\/char\/(.+?)(\/stand)?$/.exec(location.hash);
-  if(m){
-    var name = decodeURIComponent(m[1]);
-    if(m[2]){
+  var route = parseRoute(location.hash);
+  if(route.lang !== LANG) setLang(route.lang, false);
+  if(route.char){
+    var name = route.char;
+    if(route.stand){
       /* 前進回到全身模式條目：詳情已開就直接展開立繪，不再疊歷史 */
       if(state.current && state.current.name === name){
         if(document.getElementById("lightbox").hidden)
@@ -2803,8 +3201,8 @@ window.addEventListener("popstate", function(){
     }
   }
   else{
-    if(location.hash==="#/list" && state.view!=="list"){
-      state.view = "list"; renderGrid(true);
+    if(route.view !== state.view){
+      state.view = route.view; renderGrid(true);
     }
     if(state.current){ closeDetail(); }
   }
@@ -2923,9 +3321,10 @@ var lbAlignPromise=null;
 var lbGl=null;    /* {canvas, context, renderer}，WebGL context 只建一次重用 */
 var lbAnim=null;  /* {raf, layers:[{atlas,skeleton,state}], last} */
 var spineCache={}; /* cid+layer -> Promise<{atlasText,skelBytes,atlasUrl}> */
-function lbSetStatus(text){
+function lbSetStatus(zh, en){
+  lbStatusPair=[zh||"", en||zh||""];
   var el=document.getElementById("lbStatus");
-  if(el) el.textContent=text||"";
+  if(el) el.textContent=L(lbStatusPair[0], lbStatusPair[1]);
 }
 function disposeLbAnim(){
   if(!lbAnim) return;
@@ -3261,8 +3660,9 @@ function lbSyncStageTap(){
   stage.classList.toggle("can-action", canTap);
   if(canTap){
     var label=dual
-      ? "點一下播變身動畫切到型態"+(lbAnim.form===2?1:2)
-      : "點一下播放互動動畫";
+      ? L("點一下播變身動畫切到型態"+(lbAnim.form===2?1:2),
+          "Tap to play the transformation to form "+(lbAnim.form===2?1:2))
+      : L("點一下播放互動動畫","Tap to play the interaction animation");
     stage.setAttribute("role","button");
     stage.setAttribute("tabindex","0");
     stage.setAttribute("aria-label", label);
@@ -3389,7 +3789,7 @@ function trySpineStand(info, token){
   if(!window.spine || !window.spine.SkeletonBinary) return;
   var gl;
   try{ gl=ensureLbGl(); }catch(e){ return; }
-  lbSetStatus("動態立繪載入中…");
+  lbSetStatus("動態立繪載入中…","Loading animated standee…");
   var layerNames=STAND_LAYERS[info.res+"_"+info.skin]||"";
   var jobs=[];
   if(layerNames.indexOf("b")>=0) jobs.push(["bg", false]);
@@ -3421,7 +3821,10 @@ function trySpineStand(info, token){
     lbSyncStageTap();
     lbSetStatus(!lbAnim || !lbAnim.main ? ""
       : lbAnim.main.dual ? "點一下立繪切換型態"
-      : lbAnim.main.hasAction ? "點一下立繪互動" : "");
+      : lbAnim.main.hasAction ? "點一下立繪互動" : "",
+      !lbAnim || !lbAnim.main ? ""
+      : lbAnim.main.dual ? "Tap the standee to switch form"
+      : lbAnim.main.hasAction ? "Tap the standee to interact" : "");
   }).catch(function(){
     /* 動態載入失敗就維持全身靜圖，不顯示破圖 */
     if(token===lbToken){ lbSyncStageTap(); lbSetStatus(""); }
@@ -3485,7 +3888,7 @@ function tryFavStand(res, token){
   if(!window.spine || !window.spine.SkeletonBinary) return;
   var gl;
   try{ gl=ensureLbGl(); }catch(e){ return; }
-  lbSetStatus("珍藏品桌布載入中…");
+  lbSetStatus("珍藏品桌布載入中…","Loading Favorite Item wallpaper…");
   buildFavLayers(res, gl.context).then(function(layers){
     if(token!==lbToken){
       try{ layers[0].atlas.dispose(); }catch(e){}
@@ -3506,7 +3909,7 @@ function tryFavStand(res, token){
     }, camera);
     document.getElementById("lbStage").classList.add("spine-on");
     lbSyncStageTap();
-    lbSetStatus("點一下立繪互動");
+    lbSetStatus("點一下立繪互動","Tap the standee to interact");
   }).catch(function(){
     if(token===lbToken){ lbSyncStageTap(); lbSetStatus(""); }
   });
@@ -3546,9 +3949,8 @@ function showStand(ch, opt){
   stage.classList.remove("spine-on");
   lbSyncStageTap();
   lbSetStatus("");
-  document.getElementById("lbCaption").textContent=
-    ch.name+(opt.fav ? " · 珍藏品桌布（"+opt.favName+"）"
-      : opt.costumeId ? " · "+opt.name : "");
+  lbCurrent={ch:ch, opt:opt, opts:(lbCurrent && lbCurrent.ch===ch) ? lbCurrent.opts : null};
+  document.getElementById("lbCaption").textContent=lbCaptionText(ch, opt);
   var res=STAND_RES[ch.name];
   /* 珍藏品桌布：靜圖先用預設全身照墊底，場景骨架載入後接手 */
   var info=(res==null || (!opt.fav && opt.skin==null)) ? null
@@ -3563,7 +3965,8 @@ function showStand(ch, opt){
       chain.push({src:src, framed:false});
   });
   ph.hidden=true;
-  img.alt=ch.name+(opt.costumeId ? "（造型："+opt.name+"）" : "")+"全身照";
+  img.alt=L(dispName(ch)+(opt.costumeId ? "（造型："+costumeOptName(opt)+"）" : "")+"全身照",
+            dispName(ch)+(opt.costumeId ? " (costume: "+costumeOptName(opt)+")" : "")+" full-body standee");
   img.classList.remove("loaded");
   var idx=0;
   function showNext(){
@@ -3599,7 +4002,7 @@ function openLightbox(ch, opts2){
      由 popstate 前進回來時條目已存在，不重複疊 */
   lbHistoryPushed=true;
   if(!(opts2 && opts2.fromHistory) && !/\/stand$/.test(location.hash))
-    history.pushState(null,"","#/char/"+encodeURIComponent(ch.name)+"/stand");
+    history.pushState(null,"",hashFor("char/"+encodeURIComponent(ch.name)+"/stand"));
   lbLastFocus=document.activeElement;
   lbSavedScroll=overlay.scrollTop;
   var opts=costumeOptions(ch);
@@ -3610,14 +4013,15 @@ function openLightbox(ch, opts2){
   if(ch.costumeId && selected.costumeId!==ch.costumeId)
     selected={costumeId:ch.costumeId, name:ch.costumeName||"目前造型",
               img:displayImg(ch), skin:null};
+  lbCurrent={ch:ch, opt:selected, opts:opts};
   lb.classList.toggle("has-switch", opts.length>1);
   switcher.hidden=opts.length<=1;
   switchIn.innerHTML=opts.map(function(o){
     return '<button type="button" class="lb-opt" data-costume="'+esc(o.costumeId)+
-      '" aria-pressed="'+(o===selected)+'" aria-label="預覽造型 '+esc(o.name)+'">'+
+      '" aria-pressed="'+(o===selected)+'" aria-label="'+L("預覽造型 ","Preview costume ")+esc(costumeOptName(o))+'">'+
       (o.img ? '<img src="'+esc(o.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(ch.name.charAt(0))+'">'
              : '<div class="ph" aria-hidden="true">'+esc(ch.name.charAt(0))+'</div>')+
-      '<span>'+esc(o.name)+'</span></button>';
+      '<span>'+esc(costumeOptName(o))+'</span></button>';
   }).join("");
   Array.prototype.forEach.call(switchIn.querySelectorAll(".lb-opt"), function(btn){
     btn.addEventListener("click", function(e){
@@ -3821,12 +4225,9 @@ function fetchSheet(sheet, headers){
     return new Promise(function(resolve){ setTimeout(resolve, 1200); }).then(attempt);
   });
 }
-function setSync(kind, text){
-  document.getElementById("syncDot").className = "dot" + (kind?" "+kind:"");
-  document.getElementById("syncText").textContent = text;
-  var btn = document.getElementById("refreshBtn");
-  btn.disabled = !kind;
-  btn.textContent = kind ? "重新抓取" : "抓取中…";
+function setSync(kind, zh, en){
+  syncState = {kind:kind, zh:zh, en:en||zh};
+  renderSyncText();
 }
 function markLoadedImages(){
   Array.prototype.forEach.call(document.querySelectorAll("img[data-initial]"), function(img){
@@ -3845,7 +4246,7 @@ function applyData(data){
   }
 }
 function loadLive(){
-  setSync("", "正在抓最新資料…");
+  setSync("", "正在抓最新資料…", "Fetching latest data…");
   return Promise.all([
     fetchSheet("角色清單",0), fetchSheet("已取得",1),
     fetchSheet("未取得",1), fetchSheet("詞條",2)
@@ -3859,9 +4260,10 @@ function loadLive(){
     applyData(data);
     var now = new Date();
     var hh = ("0"+now.getHours()).slice(-2), mm = ("0"+now.getMinutes()).slice(-2);
-    setSync("live", "已同步試算表最新資料 " + hh + ":" + mm);
+    setSync("live", "已同步試算表最新資料 "+hh+":"+mm, "Synced with sheet "+hh+":"+mm);
   }).catch(function(){
-    setSync("snap", "即時抓取未成功，顯示 " + SNAPSHOT_AT + " 快照");
+    setSync("snap", "即時抓取未成功，顯示 "+SNAPSHOT_AT+" 快照",
+      "Live fetch failed; showing "+SNAPSHOT_AT+" snapshot");
   });
 }
 
@@ -3925,7 +4327,8 @@ document.getElementById("selects").addEventListener("click", function(e){
   var btn = e.target.closest("#sortDirBtn"); if(!btn) return;
   state.sortDir = state.sortDir==="desc" ? "asc" : "desc";
   var label = state.sortDir==="desc"
-    ? "目前為降序，點按切換為升序" : "目前為升序，點按切換為降序";
+    ? L("目前為降序，點按切換為升序","Descending; tap for ascending")
+    : L("目前為升序，點按切換為降序","Ascending; tap for descending");
   btn.setAttribute("data-dir", state.sortDir);
   btn.setAttribute("aria-label", label);
   btn.setAttribute("title", label);
@@ -4001,8 +4404,13 @@ document.getElementById("viewToggle").addEventListener("click", function(e){
   var v = btn.getAttribute("data-view");
   if(v===state.view) return;
   state.view = v;
-  history.replaceState(null,"",v==="list" ? "#/list" : location.pathname+location.search);
+  var h = hashFor(v==="list" ? "list" : "");
+  history.replaceState(null,"",h || location.pathname+location.search);
   renderGrid(true);
+});
+document.getElementById("langToggle").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-lang]"); if(!btn) return;
+  setLang(btn.getAttribute("data-lang"), true);
 });
 document.getElementById("resultLine").addEventListener("click", function(e){
   if(e.target.id!=="clearFilters") return;
@@ -4013,12 +4421,12 @@ document.getElementById("resultLine").addEventListener("click", function(e){
 });
 document.getElementById("refreshBtn").addEventListener("click", loadLive);
 
-document.getElementById("snapshotAt").textContent = SNAPSHOT_AT;
+applyStaticLang();
 applyData(FALLBACK);
-var initHash = /^#\/char\/(.+?)(\/stand)?$/.exec(location.hash);
-if(initHash){
-  openDetail(decodeURIComponent(initHash[1]));
-  if(initHash[2] && state.current)
+var initRoute = parseRoute(location.hash);
+if(initRoute.char){
+  openDetail(initRoute.char);
+  if(initRoute.stand && state.current)
     openLightbox(state.current, {fromHistory:true});
 }
 loadLive();
