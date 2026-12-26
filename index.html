@@ -67,9 +67,14 @@ a{color:var(--info)}
 .selects select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);
   padding:8px 10px;font-size:15px;max-width:46vw}
 /* 下拉選中項不用瀏覽器淺藍填滿標示（跟極樂淨土青色太像），改內側描邊外框＋粗體；
-   各選項原底色（企業色等）保留，「全部」與無專屬色選項給中性灰底（renderSelects） */
+   各選項原底色（企業色等）保留，「全部」與無專屬色選項給中性灰底（renderSelects）。
+   每個選項都用 background-image 同色漸層釘死底色：只寫 background 時 Chrome 原生
+   下拉會把選中項的顏色同步到無色選項（如選米西利斯橘、「全部」也變橘），
+   漸層層蓋得住瀏覽器的選中填色，「全部」固定中性灰不隨選中色變 */
 .selects select option:checked{font-weight:700;
   box-shadow:inset 0 0 0 3px #17191c,inset 0 0 0 5px #fff}
+.selects select option[value="全部"]{background-color:#d9d9d9;
+  background-image:linear-gradient(#d9d9d9,#d9d9d9);color:#3d3d3d}
 .sort-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
 .sort-wrap{display:flex;align-items:stretch;gap:6px}
 .sort-dir{flex:none;width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;
@@ -1013,7 +1018,7 @@ html[lang="en"] .card-skill .lb{width:36px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-6</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-7</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -2082,11 +2087,14 @@ function renderSelects(){
   ];
   var html = defs.map(function(d){
     var styleOf = d[0]==="owned" ? ownedStyle : sheetStyle;
+    var colors = d[0]==="owned" ? OWNED_COLORS : SHEET_COLORS;
     var opts = ["全部"].concat(d[2]).map(function(v){
-      /* 「全部」中性灰底（不留空給瀏覽器選中淺藍、避免跟極樂淨土混淆）；
-         無專屬色的選項（部隊）也給中性底，選中靠 CSS 外框標示、不靠填色 */
-      var os = v==="全部" ? ' style="background:#d9d9d9;color:#3d3d3d"'
-        : (styleOf(v) || ' style="background:#f4f4f4;color:#3d3d3d"');
+      /* 「全部」固定中性灰底、無專屬色的選項（部隊）給淺灰底，皆不隨選中色變；
+         有專屬色的保留原色。底色一律用同色漸層釘死（background-image），
+         只寫 background 會被 Chrome 原生下拉的選中填色同步蓋掉；
+         選中靠 CSS 外框＋粗體標示、不靠填色 */
+      var c = v==="全部" ? ["#d9d9d9","#3d3d3d"] : (colors[v] || ["#f4f4f4","#3d3d3d"]);
+      var os = ' style="background-color:'+c[0]+';background-image:linear-gradient('+c[0]+','+c[0]+');color:'+c[1]+'"';
       return '<option value="'+esc(v)+'"'+os+(state.filters[d[0]]===v?" selected":"")+'>'+esc(tr(v))+'</option>';
     }).join("");
     /* 篩選下拉只留文字：武器／部隊（與企業）不顯示 Logo，僅代碼保留圖標預覽；
@@ -2107,7 +2115,7 @@ function renderSelects(){
     [["power",L("戰力","CP")],["tier",L("評價順序","Tier order")],
      ["catalog",L("圖鑑順序","Catalog order")],
      ["name",L("名稱","Name")],["gap",L("差距","Gap")]].map(function(o){
-      return '<option value="'+o[0]+'" style="background:#f4f4f4;color:#3d3d3d"'+(state.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';
+      return '<option value="'+o[0]+'" style="background-color:#f4f4f4;background-image:linear-gradient(#f4f4f4,#f4f4f4);color:#3d3d3d"'+(state.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';
     }).join("") + '</select>' +
     '<button type="button" class="sort-dir" id="sortDirBtn" data-dir="'+state.sortDir+'"' +
     ' aria-label="'+dirLabel+'" title="'+dirLabel+'">' +
