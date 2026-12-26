@@ -66,6 +66,10 @@ a{color:var(--info)}
 .selects label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
 .selects select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);
   padding:8px 10px;font-size:15px;max-width:46vw}
+/* 下拉選中項不用瀏覽器淺藍填滿標示（跟極樂淨土青色太像），改內側描邊外框＋粗體；
+   各選項原底色（企業色等）保留，「全部」與無專屬色選項給中性灰底（renderSelects） */
+.selects select option:checked{font-weight:700;
+  box-shadow:inset 0 0 0 3px #17191c,inset 0 0 0 5px #fff}
 .sort-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
 .sort-wrap{display:flex;align-items:stretch;gap:6px}
 .sort-dir{flex:none;width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;
@@ -1009,7 +1013,7 @@ html[lang="en"] .card-skill .lb{width:36px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-4</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-6</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -2012,6 +2016,25 @@ function distinct(key){
   }
   return out;
 }
+/* 企業歸屬判定（企業篩選與部隊清單共用同一規則）：超標準同時算原企業與朝聖者
+   兩個分類——選原企業含其「超標準」（如極樂淨土含極樂淨土「超標準」），
+   選朝聖者含朝聖者＋全部超標準；反常不併入，維持獨立 */
+function makerMatches(maker, filter){
+  return maker===filter || maker===filter+"「超標準」" ||
+    (filter==="朝聖者" && /「超標準」$/.test(maker));
+}
+/* 部隊下拉選項：有篩選企業時只列「包含該企業妮姬」的部隊（超標準雙歸屬照
+   makerMatches，部隊只要有一名符合就列入）；企業選全部時列全部部隊 */
+function squadOptions(){
+  var f = state.filters.maker, seen = {}, out = [];
+  state.chars.forEach(function(c){
+    if(!c.squad || seen[c.squad]) return;
+    if(f!=="全部" && !makerMatches(c.maker, f)) return;
+    seen[c.squad] = 1; out.push(c.squad);
+  });
+  return out.sort(function(a,b){
+    return LANG==="en" ? tr(a).localeCompare(tr(b),"en") : a.localeCompare(b,"zh-Hant"); });
+}
 /* 企業篩選選項：超標準併入原企業（極樂淨土含極樂淨土「超標準」等），不另列超標準 */
 function makerOptions(){
   var seen = {}, out = [];
@@ -2044,20 +2067,27 @@ function renderTierChips(){
   document.getElementById("tierChips").innerHTML = html;
 }
 function renderSelects(){
+  var squads = squadOptions();
+  /* 企業改了、已選部隊不在新清單裡：清掉部隊篩選（回到全部） */
+  if(state.filters.squad!=="全部" && squads.indexOf(state.filters.squad)<0)
+    state.filters.squad = "全部";
   var defs = [
     ["code",L("代碼","Code"),distinct("code")],
     ["weapon",L("武器","Weapon"),distinct("weapon")],
     ["type",L("類型","Class"),distinct("type")],
     ["burst",L("爆裂階段","Burst Stage"),distinct("burst")],
     ["maker",L("企業","Manufacturer"),makerOptions()],
-    ["squad",L("部隊","Squad"),distinct("squad").sort(function(a,b){
-      return LANG==="en" ? tr(a).localeCompare(tr(b),"en") : a.localeCompare(b,"zh-Hant"); })],
+    ["squad",L("部隊","Squad"),squads],
     ["owned",L("取得狀態","Ownership"),["已取得","未取得"]]
   ];
   var html = defs.map(function(d){
     var styleOf = d[0]==="owned" ? ownedStyle : sheetStyle;
     var opts = ["全部"].concat(d[2]).map(function(v){
-      return '<option value="'+esc(v)+'"'+styleOf(v)+(state.filters[d[0]]===v?" selected":"")+'>'+esc(tr(v))+'</option>';
+      /* 「全部」中性灰底（不留空給瀏覽器選中淺藍、避免跟極樂淨土混淆）；
+         無專屬色的選項（部隊）也給中性底，選中靠 CSS 外框標示、不靠填色 */
+      var os = v==="全部" ? ' style="background:#d9d9d9;color:#3d3d3d"'
+        : (styleOf(v) || ' style="background:#f4f4f4;color:#3d3d3d"');
+      return '<option value="'+esc(v)+'"'+os+(state.filters[d[0]]===v?" selected":"")+'>'+esc(tr(v))+'</option>';
     }).join("");
     /* 篩選下拉只留文字：武器／部隊（與企業）不顯示 Logo，僅代碼保留圖標預覽；
        卡片與詳情標籤的圖標不受影響 */
@@ -2077,7 +2107,7 @@ function renderSelects(){
     [["power",L("戰力","CP")],["tier",L("評價順序","Tier order")],
      ["catalog",L("圖鑑順序","Catalog order")],
      ["name",L("名稱","Name")],["gap",L("差距","Gap")]].map(function(o){
-      return '<option value="'+o[0]+'"'+(state.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';
+      return '<option value="'+o[0]+'" style="background:#f4f4f4;color:#3d3d3d"'+(state.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';
     }).join("") + '</select>' +
     '<button type="button" class="sort-dir" id="sortDirBtn" data-dir="'+state.sortDir+'"' +
     ' aria-label="'+dirLabel+'" title="'+dirLabel+'">' +
@@ -2096,14 +2126,7 @@ function filtered(){
     if(f.weapon!=="全部" && c.weapon!==f.weapon) return false;
     if(f.type!=="全部" && c.type!==f.type) return false;
     if(f.burst!=="全部" && c.burst!==f.burst) return false;
-    /* 企業：超標準同時算原企業與朝聖者兩個分類——選原企業含其「超標準」
-       （如極樂淨土含極樂淨土「超標準」），選朝聖者含朝聖者＋全部超標準；
-       反常不併入，維持獨立選項 */
-    if(f.maker!=="全部"){
-      var makerOk = c.maker===f.maker || c.maker===f.maker+"「超標準」" ||
-        (f.maker==="朝聖者" && /「超標準」$/.test(c.maker));
-      if(!makerOk) return false;
-    }
+    if(f.maker!=="全部" && !makerMatches(c.maker, f.maker)) return false;
     if(f.squad!=="全部" && c.squad!==f.squad) return false;
     if(f.owned==="已取得" && !c.mine.owned) return false;
     if(f.owned==="未取得" && c.mine.owned) return false;
@@ -4427,6 +4450,11 @@ document.getElementById("selects").addEventListener("change", function(e){
         img.classList.remove("icon-broken");
         if(u){ img.src = u; img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
       }
+    }
+    if(key==="maker"){
+      renderSelects();
+      var mk = document.querySelector('#selects select[data-filter="maker"]');
+      if(mk){ try{ mk.focus({preventScroll:true}); }catch(err){ mk.focus(); } }
     }
     renderGrid(true);
   }
