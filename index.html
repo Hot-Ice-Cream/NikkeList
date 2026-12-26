@@ -1182,7 +1182,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-17</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-18</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -4620,12 +4620,13 @@ document.addEventListener("error", function(e){
 }, true);
 
 /* ---------------- 隊伍頁 ----------------
-   資料來自試算表「陣容」分頁：A 用途（只寫每組第一列）、B 名稱、
-   C–R 該角色資料快照、S 評價；每組 5 列、組間空一列。
+   資料來自試算表「陣容」分頁：A 用途（只寫每組第一列）、B 名稱，
+   只要填名稱就好：C–U 全部用公式依 B 名稱 XLOOKUP「已取得」
+   （陣容第 X 欄對已取得第 X-1 欄）自動抓；每組 5 列、組間空一列。
    網站依用途歸類顯示，成員即時資料（頭像／爆裂／代碼／戰力）以
    已取得／圖鑑為準，備註顯示陣容分頁的長文。
    編輯儲存 POST 到使用者自架的 Apps Script，由它改寫該組 B 欄名稱，
-   其餘快照欄位不動（跑同步或手動更新）。 */
+   其餘欄位公式自動跟著變，不用跑同步。 */
 var TEAM_CATS = [
   {key:"general", zh:"一般推圖", en:"General",
    hintZh:"「陣容」分頁加一組、用途含「推圖」就會出現在這裡。",
@@ -4803,11 +4804,11 @@ function teamCardHtml(team){
       names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("") +
     '</div>' +
     (editing ? '<p class="team-msg">'+(team.isNew ? L(
-      "這是新組：點位置選角、拖卡片互換、點右上角減號清空，選好按儲存，會透過 Apps Script 在「陣容」分頁尾端新增五列（A 欄組名、B 欄五人名單）；需要支援新增組的新版 Apps Script，程式碼在「回寫設定」裡，舊版存不進去。按取消會移除這組。突破、裝備、備註等快照欄位不會自動產生，記得跑同步或手動補。",
-      "This is a new group: tap slots to pick, drag to swap, tap the minus to clear, then Save — the Apps Script appends five rows at the end of the 陣容 tab (group name in column A, five names in column B). This needs the updated Apps Script from Write-back settings; the old version cannot create groups. Cancel removes this group. Snapshot columns are not generated — re-run sync or fill them manually.")
+      "這是新組：點位置選角、拖卡片互換、點右上角減號清空，選好按儲存，會透過 Apps Script 在「陣容」分頁尾端新增五列（A 欄組名、B 欄五人名單）；需要支援新增組的新版 Apps Script，程式碼在「回寫設定」裡，舊版存不進去。按取消會移除這組。只要填名稱就好：C–U 其他欄位會用公式依名稱自動從「已取得」抓，不用跑同步或手動補。",
+      "This is a new group: tap slots to pick, drag to swap, tap the minus to clear, then Save — the Apps Script appends five rows at the end of the 陣容 tab (group name in column A, five names in column B). This needs the updated Apps Script from Write-back settings; the old version cannot create groups. Cancel removes this group. Only the names need filling in: columns C–U are formulas that pull everything else from 已取得 by name, so no sync or manual fill is needed.")
       : L(
-      "點位置選角、拖卡片到另一位置互換、點右上角減號清空，改完按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
-      "Tap a slot to pick, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Snapshot columns (limit break, gear, notes) do not update automatically — re-run sync or update them manually."))+'</p>' : "") +
+      "點位置選角、拖卡片到另一位置互換、點右上角減號清空，改完按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；只要填名稱就好，C–U 其他欄位公式會依名稱自動從「已取得」抓，不用跑同步。",
+      "Tap a slot to pick, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Only the names need filling in — columns C–U are formulas that pull everything else from 已取得 by name, so no sync is needed."))+'</p>' : "") +
     (msg ? '<p class="team-msg '+msg.kind+'" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
     (notes.length
       ? '<details class="team-notes"><summary>'+L("隊員備註","Member notes")+
@@ -4921,22 +4922,26 @@ var APPS_SCRIPT_CODE = [
   '    var created = false;',
   '    if (!row) {',
   '      // 找不到用途：在尾端新增一組（空一列＋五列）',
-  '      // A 欄五格合併垂直置中、E／F 收藏品與珍藏品五列灰底、',
-  '      // C 戰力與 F 珍藏品用 XLOOKUP 依名稱從「已取得」抓，空白顯示空白',
+  '      // A 欄五格合併垂直置中、E／F 收藏品與珍藏品五列灰底；',
+  '      // 只要填 B 名稱：C–U 全部用公式依名稱 XLOOKUP「已取得」',
+  '      // （陣容第 X 欄對已取得第 X-1 欄），空白或 0 顯示空白',
   '      row = lastPurposeRow > 1 ? lastPurposeRow + 6 : 2;',
   '      sheet.getRange(row, 1).setValue(purpose);',
   '      sheet.getRange(row, 1, 5, 1).merge()',
   '        .setVerticalAlignment("middle");',
   '      sheet.getRange(row, 5, 5, 2).setBackground("#C8C8C8");',
+  '      var formulas = [];',
   '      for (var j = 0; j < 5; j++) {',
-  '        var r = row + j;',
-  '        sheet.getRange(r, 3).setFormula(',
-  '          \'=IF($B\' + r + \'="","",LET(v,XLOOKUP($B\' + r +',
-  '          \',已取得!$A:$A,已取得!$B:$B,""),IF(OR(v="",v=0),"",v)))\');',
-  '        sheet.getRange(r, 6).setFormula(',
-  '          \'=IF($B\' + r + \'="","",LET(v,XLOOKUP($B\' + r +',
-  '          \',已取得!$A:$A,已取得!$E:$E,""),IF(OR(v="",v=0),"",v)))\');',
+  '        var r = row + j, cols = [];',
+  '        for (var c = 3; c <= 21; c++) {',
+  '          var src = String.fromCharCode(64 + c - 1);',
+  '          cols.push(\'=IF($B\' + r + \'="","",LET(v,XLOOKUP($B\' + r +',
+  '            \',已取得!$A:$A,已取得!$\' + src + \':$\' + src +',
+  '            \',""),IF(OR(v="",v=0),"",v)))\');',
+  '        }',
+  '        formulas.push(cols);',
   '      }',
+  '      sheet.getRange(row, 3, 5, 19).setFormulas(formulas);',
   '      created = true;',
   '    }',
   '    for (var k = 0; k < 5; k++)',
@@ -4960,8 +4965,8 @@ function renderTeamSettings(){
   document.getElementById("tsCopyCode").textContent =
     L("複製 Apps Script 程式碼","Copy Apps Script code");
   document.getElementById("tsHelp").textContent = L(
-    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份（新版支援「其他」分類新增組：找不到用途時在「陣容」尾端新增五列，自動把 A 欄標題五格合併、垂直置中，E／F 收藏品與珍藏品五列套灰底，C 戰力與 F 珍藏品用 XLOOKUP 依名稱從「已取得」抓、空白顯示空白）。若試算表端還是舊版，請複製新版貼上並重新部署（管理部署作業→新版本），新增組才存得進去、合併灰底公式也會一起套上。",
-    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup (the updated version supports adding groups from the Other tab: an unknown purpose is appended as five new rows at the end of 陣容, with the column A title merged across the five rows and vertically centered, columns E/F given a gray background across the five rows, and column C power plus column F Favorite Item filled by XLOOKUP formulas from 已取得 by name, blank when empty). If the spreadsheet still runs the old version, paste this code in and redeploy (Manage deployments → New version) so new groups can be saved with the merge, gray background, and formulas applied.");
+    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份（新版支援「其他」分類新增組：找不到用途時在「陣容」尾端新增五列，自動把 A 欄標題五格合併、垂直置中，E／F 收藏品與珍藏品五列套灰底，C–U 全部寫公式依 B 名稱 XLOOKUP「已取得」（陣容第 X 欄對已取得第 X-1 欄）、空白顯示空白，只要填名稱就好、不用跑同步）。若試算表端還是舊版，請複製新版貼上並重新部署（管理部署作業→新版本），新增組才存得進去、合併灰底公式也會一起套上。",
+    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup (the updated version supports adding groups from the Other tab: an unknown purpose is appended as five new rows at the end of 陣容, with the column A title merged across the five rows and vertically centered, columns E/F given a gray background across the five rows, and columns C–U all written as XLOOKUP formulas pulling from 已取得 by the column B name (陣容 column X maps to 已取得 column X-1), blank when empty — only the names need filling in, no sync needed). If the spreadsheet still runs the old version, paste this code in and redeploy (Manage deployments → New version) so new groups can be saved with the merge, gray background, and formulas applied.");
   document.getElementById("tsCode").textContent = APPS_SCRIPT_CODE;
 }
 function openTeamSettings(){
@@ -5034,12 +5039,12 @@ function submitTeamSave(password){
     state.teamEdit = null;
     if(wasNew){
       setTeamMsg(team.purpose, "ok",
-        "已送出新增組（Apps Script 不回傳結果，按「重新抓取」確認「陣容」尾端有沒有多出這一組）。若沒出現，代表試算表端還是舊版 Apps Script：到「回寫設定」複製新版程式碼、貼上並重新部署後，再編輯儲存一次。突破、裝備、備註等快照欄位不會自動產生，記得跑同步或手動補。",
-        "New group sent (Apps Script returns no result; tap Refresh to check whether it appeared at the end of 陣容). If it did not, the spreadsheet still runs the old Apps Script: copy the updated code from Write-back settings, paste it in, redeploy, then edit and save again. Snapshot columns are not generated — re-run sync or fill them manually.");
+        "已送出新增組（Apps Script 不回傳結果，按「重新抓取」確認「陣容」尾端有沒有多出這一組）。若沒出現，代表試算表端還是舊版 Apps Script：到「回寫設定」複製新版程式碼、貼上並重新部署後，再編輯儲存一次。只要填名稱就好，C–U 其他欄位公式會自動從「已取得」抓，不用跑同步。",
+        "New group sent (Apps Script returns no result; tap Refresh to check whether it appeared at the end of 陣容). If it did not, the spreadsheet still runs the old Apps Script: copy the updated code from Write-back settings, paste it in, redeploy, then edit and save again. Only the names need filling in — columns C–U pull everything else from 已取得 by formula, so no sync is needed.");
     }else{
       setTeamMsg(team.purpose, "ok",
-        "已送出回寫（Apps Script 不回傳結果，按「重新抓取」可確認）。突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
-        "Sent (Apps Script returns no result; tap Refresh to verify). Snapshot columns do not update automatically — re-run sync or update them manually.");
+        "已送出回寫（Apps Script 不回傳結果，按「重新抓取」可確認）。只要填名稱就好，C–U 其他欄位公式會自動從「已取得」抓，不用跑同步。",
+        "Sent (Apps Script returns no result; tap Refresh to verify). Only the names need filling in — columns C–U pull everything else from 已取得 by formula, so no sync is needed.");
     }
   }).catch(function(){
     setTeamMsg(team.purpose, "err",
