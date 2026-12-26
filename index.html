@@ -974,6 +974,86 @@ html[lang="en"] .card-skill .lb{width:36px}
   html[lang="en"] table.roster col.c-tier{width:108px}html[lang="en"] table.roster col.c-char{width:196px}
   html[lang="en"] table.roster th.c-char,html[lang="en"] table.roster td.c-char{left:108px}
 }
+
+/* ---------- 隊伍頁 ---------- */
+.pagenav{display:inline-flex;border:1px solid #4a5058;border-radius:8px;overflow:hidden;flex:none}
+.pagenav button{background:transparent;border:none;color:#c8ccd2;min-height:36px;padding:4px 14px;font-size:13.5px;font-weight:700}
+.pagenav button+button{border-left:1px solid #4a5058}
+.pagenav button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pagenav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.teams{padding:16px 0 6px}
+.team-settings{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:6px}
+.team-settings summary{cursor:pointer;font-weight:900;font-size:15px;min-height:36px;display:flex;align-items:center}
+.team-settings .ts-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-end}
+.team-settings label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700;flex:1 1 220px}
+.team-settings input{min-height:42px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);padding:8px 12px;font-size:14px;width:100%}
+.team-settings input:focus{outline:2px solid var(--accent);border-color:transparent}
+.team-settings p{color:var(--muted);font-size:13px;line-height:1.75;margin:10px 0 0}
+.team-settings pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;
+  font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;margin:10px 0 0}
+.team-btn{min-height:38px;padding:6px 14px;border-radius:9px;border:1.5px solid var(--line);
+  background:var(--panel);font-weight:700;font-size:13.5px;flex:none}
+.team-btn:hover{border-color:var(--accent)}
+.team-btn.primary{background:var(--dark);color:var(--accent);border-color:var(--dark)}
+@media (prefers-color-scheme:dark){.team-btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}}
+.team-btn:disabled{opacity:.5;cursor:default}
+.team-cat{margin:24px 0 10px;font-size:19px;font-weight:900;display:flex;align-items:center;gap:9px}
+.team-cat::before{content:"";width:5px;height:20px;background:var(--accent);border-radius:3px;flex:none}
+.team-cat .n{font-family:"Barlow Condensed",sans-serif;color:var(--muted);font-size:16px}
+.team-empty{color:var(--muted);font-size:13.5px;margin:0 0 4px;line-height:1.7}
+.team-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.team-card.editing{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.team-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.team-purpose{font-size:17px;font-weight:900;margin:0}
+.team-cp{color:var(--muted);font-size:13px}
+.team-cp b{font-family:"Barlow Condensed",sans-serif;font-size:18px;color:var(--ink);margin-left:3px}
+.team-head .sp{flex:1}
+.team-msg{font-size:13px;line-height:1.7;margin:10px 0 0;color:var(--muted)}
+.team-msg.ok{color:var(--good)} .team-msg.err{color:var(--bad)}
+.team-members{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.team-member{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2);
+  padding:0;text-align:center;display:flex;flex-direction:column;min-width:0;color:inherit;font:inherit}
+button.team-member{cursor:pointer}
+button.team-member:hover{border-color:var(--accent)}
+button.team-member:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.team-member.notowned .tm-portrait img{filter:grayscale(.85);opacity:.72}
+.team-member.empty{border-style:dashed;align-items:center;justify-content:center;min-height:120px;color:var(--muted);font-size:13px;font-weight:700;gap:4px;padding:14px 6px}
+.tm-portrait{display:block;position:relative;aspect-ratio:231/268;background:var(--panel);overflow:hidden;flex:none}
+.tm-portrait img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.tm-portrait .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:var(--muted)}
+.tm-pos{position:absolute;top:6px;left:6px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;
+  background:rgba(16,18,21,.78);color:#fff;border-radius:6px;padding:0 7px;line-height:1.5}
+.tm-body{padding:8px 6px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0}
+.tm-name{font-weight:900;font-size:13.5px;line-height:1.35;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-meta{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.tm-meta .tag{font-size:11.5px;padding:1px 7px}
+.tm-power{font-size:12px;color:var(--muted)}
+.tm-power b{font-family:"Barlow Condensed",sans-serif;font-size:16px;color:var(--ink);margin-left:3px}
+.tm-change{font-size:12px;font-weight:900;color:var(--info)}
+.team-notes{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.team-notes summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.team-notes dl{margin:6px 0 2px;display:flex;flex-direction:column;gap:9px}
+.team-notes dt{font-weight:900;font-size:13.5px}
+.team-notes dd{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.8}
+.picker-search{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;font-size:16px;margin-bottom:12px}
+.picker-search:focus{outline:2px solid var(--accent);border-color:transparent}
+.picker-list{display:flex;flex-direction:column;gap:6px}
+.picker-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:1.5px solid var(--line);
+  border-radius:11px;background:var(--panel2);padding:7px 12px 7px 7px;min-height:52px;color:inherit;font:inherit;cursor:pointer}
+.picker-item:hover{border-color:var(--accent)}
+.picker-item:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.picker-item img,.picker-item .ph{width:38px;height:44px;object-fit:cover;object-position:top center;border-radius:7px;flex:none;background:var(--panel)}
+.picker-item .ph{display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted)}
+.picker-item .pn{font-weight:900;font-size:14.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picker-item .pm{color:var(--muted);font-size:12.5px;flex:none}
+.picker-item.clear{justify-content:center;color:var(--bad);font-weight:900}
+@media (max-width:680px){
+  .team-members{gap:6px}
+  .tm-name{font-size:11.5px}
+  .tm-meta .tag{font-size:10.5px;padding:1px 5px}
+  .tm-power{font-size:10.5px}.tm-power b{font-size:13px}
+  .team-card{padding:11px}
+}
 /* 版本號：右下角低調小字，方便確認更新了沒；每次建置遞增（改下面 HTML 的文字） */
 .version-badge{position:fixed;right:10px;z-index:90;pointer-events:none;
   bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);
@@ -986,12 +1066,14 @@ html[lang="en"] .card-skill .lb{width:36px}
 <header class="topbar">
   <div class="topbar-in">
     <div class="stats" id="stats"></div>
+    <nav class="pagenav" id="pageNav" aria-label="頁面"><button type="button" data-page="catalog" aria-pressed="true">圖鑑</button><button type="button" data-page="teams" aria-pressed="false">隊伍</button></nav>
     <div class="sync"><div class="langtoggle" id="langToggle" role="group" aria-label="語言"><button type="button" data-lang="zh" aria-pressed="true">中</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div><span class="dot" id="syncDot"></span><span id="syncText">正在抓最新資料…</span>
       <button type="button" id="refreshBtn">重新抓取</button></div>
   </div>
 </header>
 
 <div class="wrap">
+ <div id="catalogPage">
   <section class="controls" aria-label="篩選">
     <div class="searchrow">
       <div class="search">
@@ -1016,14 +1098,43 @@ html[lang="en"] .card-skill .lb{width:36px}
     圖鑑推薦來自 LimoBot（經「冰淇淋妮姬列表」角色清單分頁同步），練度與戰力來自同一張表的已取得／未取得／詞條分頁；開啟頁面時會嘗試抓最新資料，抓不到時顯示頁面內快照（<span id="snapshotAt"></span>）。
     技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）；武器數值與爆裂冷卻來自國際版 Fandom 技能表（與 BlaBlaLink 原生表核對）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖後下半 UI 下滑退場、立繪框在版面內展開顯示全身／動態立繪，來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），立繪框下方可切換造型預覽、點立繪播放互動動畫（雙型態角色點一下播變身動畫切換型態、再點一下切回）、左上箭頭返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。詳情頁上方分類標籤皆可點選看說明，部隊介紹文為官方繁中（BlaBlaLink 原生表）。
   </footer>
+ </div>
+ <section class="teams" id="teamsPage" hidden aria-label="隊伍">
+  <details class="team-settings" id="teamSettings">
+    <summary id="tsSummary">回寫設定（Apps Script）</summary>
+    <div class="ts-row">
+      <label><span id="tsEndpointLabel">Apps Script 網址</span>
+        <input id="tsEndpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label><span id="tsPasswordLabel">密碼</span>
+        <input id="tsPassword" type="password" autocomplete="off"></label>
+      <button type="button" class="team-btn primary" id="tsSave">儲存設定</button>
+    </div>
+    <p id="tsHelp"></p>
+    <pre id="tsCode"></pre>
+    <div class="ts-row"><button type="button" class="team-btn" id="tsCopyCode">複製 Apps Script 程式碼</button>
+    <span class="team-msg" id="tsMsg" aria-live="polite"></span></div>
+  </details>
+  <div id="teamsBody" aria-live="polite"></div>
+ </section>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-7</div>
+
+<div class="version-badge" aria-label="網站版本">v2026.12.27-8</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
     <div class="info-head"><span class="dia" aria-hidden="true">◆</span><span class="info-title" id="infoTitle"></span><button type="button" class="info-close" id="infoClose" aria-label="關閉說明">×</button></div>
     <div class="info-body" id="infoBody"></div>
+  </div>
+</div>
+
+<div class="info-modal" id="pickerModal" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="info-card">
+    <div class="info-head"><span class="dia" aria-hidden="true">◆</span><span class="info-title" id="pickerTitle"></span><button type="button" class="info-close" id="pickerClose" aria-label="關閉選角">×</button></div>
+    <div class="info-body">
+      <input class="picker-search" id="pickerSearch" type="search" aria-label="搜尋角色">
+      <div class="picker-list" id="pickerList"></div>
+    </div>
   </div>
 </div>
 
@@ -1588,6 +1699,7 @@ function parseRoute(hash){
   else { m = /^#\/(.*)$/.exec(h); rest = m ? m[1] : ""; }
   var cm = /^char\/(.+?)(\/stand)?$/.exec(rest);
   return { lang: lang, view: rest === "list" ? "list" : "card",
+    page: rest === "teams" ? "teams" : "catalog",
     char: cm ? decodeURIComponent(cm[1]) : null, stand: !!(cm && cm[2]) };
 }
 function hashFor(route){
@@ -1597,6 +1709,7 @@ function hashFor(route){
 function routeOfHash(hash){
   var r = parseRoute(hash);
   if(r.char) return "char/" + encodeURIComponent(r.char) + (r.stand ? "/stand" : "");
+  if(r.page === "teams") return "teams";
   return r.view === "list" ? "list" : "";
 }
 var infoKind = null;      /* 說明彈窗目前種類，切語言時重繪 */
@@ -1630,6 +1743,12 @@ function applyStaticLang(){
     b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === LANG));
   });
   document.getElementById("langToggle").setAttribute("aria-label", L("語言", "Language"));
+  var pn = document.getElementById("pageNav");
+  pn.setAttribute("aria-label", L("頁面", "Pages"));
+  pn.querySelector('[data-page="catalog"]').textContent = L("圖鑑", "Catalog");
+  pn.querySelector('[data-page="teams"]').textContent = L("隊伍", "Teams");
+  document.getElementById("teamsPage").setAttribute("aria-label", L("隊伍", "Teams"));
+  renderTeamSettings();
   var footer = document.getElementById("footerText");
   if(FOOTER_ZH == null) FOOTER_ZH = footer.innerHTML;
   footer.innerHTML = LANG === "en" ? FOOTER_EN : FOOTER_ZH;
@@ -1673,6 +1792,7 @@ function setLang(lang, push){
   if(state.chars.length){
     renderStats(); renderTierChips(); renderSelects(); renderGrid();
   }
+  renderTeams();
   if(state.current && !document.getElementById("overlay").hidden){
     var ov = document.getElementById("overlay"), st = ov.scrollTop;
     renderDetail(); markLoadedImages(); ov.scrollTop = st;
@@ -1712,6 +1832,10 @@ var state = {
   /* 顯示模式：card 卡片／list 列表；選擇記在網址 hash（#/list），
      重新整理、分享連結、進詳情再返回都維持，不用外部儲存（公開連結曾被擋） */
   view: parseRoute(location.hash).view,
+  page: parseRoute(location.hash).page, /* catalog 圖鑑／teams 隊伍，hash #/teams */
+  teams: null,      /* 陣容分頁解析結果；null＝尚未抓到 */
+  teamEdit: null,   /* 編輯中 {purpose, names[5]} 草稿，未存檔前不動原資料 */
+  teamMsg: {},      /* 各隊存檔訊息 purpose → {kind, zh, en} */
   current: null, tab: "overview", scrollY: 0
 };
 LANG = parseRoute(location.hash).lang;
@@ -3154,7 +3278,8 @@ function closeDetail(){
   document.body.style.overflow = "";
   /* 返回圖鑑回到進詳情前的顯示模式：列表模式 hash 是 #/list，卡片模式無 hash；
      系統返回進來的話 hash 已是目標，不重複疊歷史 */
-  var homeHash = hashFor(state.view==="list" ? "list" : "");
+  var homeHash = hashFor(state.page==="teams" ? "teams"
+    : state.view==="list" ? "list" : "");
   if(location.hash !== homeHash)
     history.pushState(null,"",homeHash || location.pathname+location.search);
   window.scrollTo(0, state.scrollY);
@@ -3305,6 +3430,7 @@ window.addEventListener("popstate", function(){
     }
   }
   else{
+    if(route.page !== state.page) setPage(route.page, false);
     if(route.view !== state.view){
       state.view = route.view; renderGrid(true);
     }
@@ -4344,6 +4470,7 @@ function applyData(data){
   state.chars.forEach(function(c){ state.byName[c.name]=c; });
   renderStats(); renderTierChips(); renderSelects();
   renderGrid(!state._gridShown); state._gridShown = true; markLoadedImages();
+  renderTeams();
   if(state.current && state.byName[state.current.name]){
     state.current = state.byName[state.current.name];
     renderDetail();
@@ -4353,8 +4480,10 @@ function loadLive(){
   setSync("", "正在抓最新資料…", "Fetching latest data…");
   return Promise.all([
     fetchSheet("角色清單",0), fetchSheet("已取得",1),
-    fetchSheet("未取得",1), fetchSheet("詞條",2)
+    fetchSheet("未取得",1), fetchSheet("詞條",2),
+    fetchSheet("陣容",1).catch(function(){ return null; })
   ]).then(function(parts){
+    state.teams = parseTeams(parts[4]);
     var data = {catalog:parts[0], acquired:parts[1], not_acquired:parts[2], lines:parts[3]};
     var catalogCount = data.catalog.filter(function(r){return cell(r,0);}).length;
     var headA = headerMap(data.acquired);
@@ -4394,6 +4523,387 @@ document.addEventListener("error", function(e){
     t.replaceWith(ph);
   }
 }, true);
+
+/* ---------------- 隊伍頁 ----------------
+   資料來自試算表「陣容」分頁：A 用途（只寫每組第一列）、B 名稱、
+   C–R 該角色資料快照、S 評價；每組 5 列、組間空一列。
+   網站依用途歸類顯示，成員即時資料（頭像／爆裂／代碼／戰力）以
+   已取得／圖鑑為準，備註顯示陣容分頁的長文。
+   編輯儲存 POST 到使用者自架的 Apps Script，由它改寫該組 B 欄名稱，
+   其餘快照欄位不動（跑同步或手動更新）。 */
+var TEAM_CATS = [
+  {key:"general", zh:"一般推圖", en:"General",
+   hintZh:"「陣容」分頁加一組、用途含「推圖」就會出現在這裡。",
+   hintEn:"Add a group in the sheet's 陣容 tab with 推圖 in its purpose to show it here."},
+  {key:"boss", zh:"主線 BOSS", en:"Story Boss",
+   hintZh:"「陣容」分頁加一組、用途含「主線」或「BOSS」（例如主線燃燒）就會出現在這裡。",
+   hintEn:"Add a group with 主線 or BOSS in its purpose (e.g. 主線燃燒) to show it here."},
+  {key:"anomaly", zh:"異常個體攔截站", en:"Anomaly Interception",
+   hintZh:"「陣容」分頁加一組、用途含「異攔」就會出現在這裡。",
+   hintEn:"Add a group with 異攔 in its purpose to show it here."},
+  {key:"tower", zh:"企業塔", en:"Manufacturer Tower",
+   hintZh:"「陣容」分頁加一組、用途含「推塔」就會出現在這裡。",
+   hintEn:"Add a group with 推塔 in its purpose to show it here."},
+  {key:"other", zh:"其他", en:"Other", hintZh:"", hintEn:""}
+];
+function teamCatOf(purpose){
+  var p = String(purpose || "");
+  if(/推圖|一般/.test(p)) return "general";
+  if(/異攔|異常|攔截/.test(p)) return "anomaly";
+  if(/主線|boss/i.test(p)) return "boss";
+  if(/推塔|企業塔/.test(p) || (/(極樂淨土|米西利斯|泰特拉|朝聖者)/.test(p) && /塔/.test(p)))
+    return "tower";
+  return "other";
+}
+function parseTeams(rows){
+  if(!rows || !rows.length) return null;
+  var map = headerMap(rows);
+  var pCol = colOf(map, ["用途"], 0), nCol = colOf(map, ["名稱"], 1),
+      noteCol = colOf(map, ["備註"], 17);
+  var teams = [];
+  for(var i=1;i<rows.length;i++){
+    var purpose = cell(rows[i], pCol);
+    if(!purpose) continue;
+    var members = [];
+    for(var k=0;k<5;k++){
+      var r = rows[i+k];
+      if(k>0 && cell(r, pCol)) break;
+      members.push({name: cell(r, nCol), note: cell(r, noteCol)});
+    }
+    while(members.length<5) members.push({name:"", note:""});
+    teams.push({purpose: purpose, startRow: i+1, members: members});
+    i += 4;
+  }
+  return teams;
+}
+function setPage(page, push){
+  state.page = page;
+  document.getElementById("catalogPage").hidden = page !== "catalog";
+  document.getElementById("teamsPage").hidden = page !== "teams";
+  Array.prototype.forEach.call(
+    document.querySelectorAll("#pageNav [data-page]"), function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-page")===page));
+    });
+  if(push){
+    var h = hashFor(page==="teams" ? "teams" : state.view==="list" ? "list" : "");
+    history.pushState(null,"",h || location.pathname+location.search);
+    window.scrollTo(0,0);
+  }
+  if(page==="teams") renderTeams();
+}
+function teamNames(team){
+  if(state.teamEdit && state.teamEdit.purpose===team.purpose)
+    return state.teamEdit.names;
+  return team.members.map(function(m){ return m.name; });
+}
+function teamMemberHtml(team, slot, name, editing){
+  var ch = name ? state.byName[name] : null;
+  var inner;
+  if(ch){
+    var bs = BURST_SHORT[ch.burst] || ch.burst;
+    inner = '<span class="tm-portrait">' +
+      (displayImg(ch)
+        ? '<img src="'+esc(displayImg(ch))+'"'+(ch.costumeImg && ch.img ? ' data-fallback="'+esc(ch.img)+'"' : "")+
+          ' alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(ch.name.charAt(0))+'">'
+        : '<span class="ph" aria-hidden="true">'+esc(ch.name.charAt(0))+'</span>') +
+      '<span class="tm-pos">'+(slot+1)+'</span></span>' +
+      '<span class="tm-body"><span class="tm-name" title="'+esc(dispName(ch))+'">'+esc(dispName(ch))+'</span>' +
+      '<span class="tm-meta">' +
+        (ch.burst ? '<span class="tag">'+iconImg(BURST_ICONS[bs])+
+          esc(L("爆裂 ","Burst ")+bs)+'</span>' : "") +
+        (ch.code ? codeTag(ch.code) : "") +
+      '</span>' +
+      '<span class="tm-power">'+L("戰力","CP")+'<b>'+fmtPower(ch.mine.power)+'</b></span>' +
+      (editing ? '<span class="tm-change">'+L("點按更換","Tap to change")+'</span>' : "") +
+      '</span>';
+  }else{
+    inner = '<span>'+(slot+1)+'</span><span>'+
+      (name ? esc(name) : L("空位","Empty"))+'</span>' +
+      (editing ? '<span class="tm-change">'+L("點按選角","Tap to pick")+'</span>' : "");
+  }
+  var cls = "team-member" + (ch && !ch.mine.owned ? " notowned" : "") + (ch ? "" : " empty");
+  if(editing)
+    return '<button type="button" class="'+cls+'" data-slot="'+slot+'" data-purpose="'+
+      esc(team.purpose)+'" aria-label="'+
+      esc(L("更換位置 "+(slot+1),"Change slot "+(slot+1)))+'">'+inner+'</button>';
+  if(ch)
+    return '<button type="button" class="'+cls+'" data-name="'+esc(ch.name)+
+      '" aria-label="'+esc(dispName(ch))+'">'+inner+'</button>';
+  return '<div class="'+cls+'">'+inner+'</div>';
+}
+function teamCardHtml(team){
+  var editing = !!(state.teamEdit && state.teamEdit.purpose===team.purpose);
+  var names = teamNames(team);
+  var total = 0, hasPower = false;
+  names.forEach(function(n){
+    var ch = n && state.byName[n];
+    if(ch && ch.mine.power!=null){ total += ch.mine.power; hasPower = true; }
+  });
+  var notes = team.members.filter(function(m, i){
+    return m.note && m.name && m.name===names[i];
+  });
+  var msg = state.teamMsg[team.purpose];
+  return '<article class="team-card'+(editing?" editing":"")+'">' +
+    '<div class="team-head"><h3 class="team-purpose">'+esc(team.purpose)+'</h3>' +
+    (hasPower ? '<span class="team-cp">'+L("總戰力","Total CP")+'<b>'+
+      fmtPower(total)+'</b></span>' : "") +
+    '<span class="sp"></span>' +
+    (editing
+      ? '<button type="button" class="team-btn primary" data-act="save" data-purpose="'+esc(team.purpose)+'">'+L("儲存","Save")+'</button>' +
+        '<button type="button" class="team-btn" data-act="copy" data-purpose="'+esc(team.purpose)+'">'+L("複製名單","Copy list")+'</button>' +
+        '<button type="button" class="team-btn" data-act="cancel" data-purpose="'+esc(team.purpose)+'">'+L("取消","Cancel")+'</button>'
+      : '<button type="button" class="team-btn" data-act="edit" data-purpose="'+esc(team.purpose)+'">'+L("編輯隊伍","Edit team")+'</button>') +
+    '</div>' +
+    '<div class="team-members">' +
+      names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("") +
+    '</div>' +
+    (editing ? '<p class="team-msg">'+L(
+      "點位置選角後按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
+      "Tap a slot to pick, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Snapshot columns (limit break, gear, notes) do not update automatically — re-run sync or update them manually.")+'</p>' : "") +
+    (msg ? '<p class="team-msg '+msg.kind+'" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
+    (notes.length
+      ? '<details class="team-notes"><summary>'+L("隊員備註","Member notes")+
+        '（'+notes.length+'）</summary><dl>' +
+        notes.map(function(m){
+          var ch = state.byName[m.name];
+          return '<div><dt>'+esc(ch ? dispName(ch) : m.name)+'</dt><dd>'+esc(m.note)+'</dd></div>';
+        }).join("") + '</dl></details>'
+      : "") +
+    '</article>';
+}
+function renderTeams(){
+  var body = document.getElementById("teamsBody");
+  if(!body) return;
+  if(state.teams == null){
+    body.innerHTML = '<p class="team-empty">'+L(
+      "正在讀取試算表「陣容」分頁…若一直沒出現，按上方「重新抓取」再試一次。",
+      "Loading the sheet's 陣容 tab… if it never appears, tap Refresh above.")+'</p>';
+    return;
+  }
+  body.innerHTML = TEAM_CATS.map(function(cat){
+    var groups = state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; });
+    if(cat.key==="other" && !groups.length) return "";
+    return '<h2 class="team-cat">'+esc(L(cat.zh,cat.en))+
+      '<span class="n">'+groups.length+'</span></h2>' +
+      (groups.length ? groups.map(teamCardHtml).join("")
+        : '<p class="team-empty">'+esc(L(cat.hintZh,cat.hintEn))+'</p>');
+  }).join("");
+  markLoadedImages();
+}
+/* ---- 回寫設定（Apps Script endpoint＋密碼，存本機瀏覽器） ---- */
+var APPS_SCRIPT_CODE = [
+  'var PASSWORD = "改成你的密碼";',
+  'function doPost(e) {',
+  '  var data = JSON.parse(e.postData.contents);',
+  '  if (data.password !== PASSWORD)',
+  '    return ContentService.createTextOutput("bad password");',
+  '  var sheet = SpreadsheetApp.getActiveSpreadsheet()',
+  '    .getSheetByName("陣容");',
+  '  var purposes = sheet.getRange("A:A").getValues();',
+  '  var row = 0;',
+  '  for (var i = 0; i < purposes.length; i++)',
+  '    if (purposes[i][0] === data.purpose) { row = i + 1; break; }',
+  '  if (!row) row = data.startRow;',
+  '  for (var k = 0; k < 5; k++)',
+  '    sheet.getRange(row + k, 2).setValue(data.names[k] || "");',
+  '  return ContentService.createTextOutput("ok");',
+  '}'
+].join("\n");
+function teamStore(key, value){
+  try{
+    if(value === undefined) return localStorage.getItem(key) || "";
+    localStorage.setItem(key, value);
+  }catch(e){ return ""; }
+}
+function renderTeamSettings(){
+  var ep = document.getElementById("tsEndpoint");
+  if(!ep) return;
+  document.getElementById("tsSummary").textContent =
+    L("回寫設定（Apps Script）","Write-back settings (Apps Script)");
+  document.getElementById("tsEndpointLabel").textContent =
+    L("Apps Script 網址","Apps Script URL");
+  document.getElementById("tsPasswordLabel").textContent = L("密碼","Password");
+  document.getElementById("tsSave").textContent = L("儲存設定","Save settings");
+  document.getElementById("tsCopyCode").textContent =
+    L("複製 Apps Script 程式碼","Copy Apps Script code");
+  document.getElementById("tsHelp").textContent = L(
+    "在「冰淇淋妮姬列表」試算表開 擴充功能 → Apps Script，貼上下方程式碼、把密碼改成自己的，部署為網頁應用程式（執行身分：我；存取權：所有人），把部署網址和密碼填在這裡。設定只存在這台裝置的瀏覽器裡；未設定時編輯頁可用「複製名單」手動貼回「陣容」分頁 B 欄。",
+    "In the spreadsheet, open Extensions → Apps Script, paste the code below, set your own password, deploy as a web app (execute as: me; access: anyone), then fill in the deployment URL and password here. Settings stay in this browser; without them, use Copy list in edit mode and paste into column B of the 陣容 tab manually.");
+  document.getElementById("tsCode").textContent = APPS_SCRIPT_CODE;
+  if(!ep.value) ep.value = teamStore("nikkeTeamsEndpoint");
+  var pw = document.getElementById("tsPassword");
+  if(!pw.value) pw.value = teamStore("nikkeTeamsPassword");
+}
+function copyText(text, done){
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    ta.remove(); done();
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
+function setTeamMsg(purpose, kind, zh, en){
+  state.teamMsg[purpose] = {kind:kind, zh:zh, en:en};
+  renderTeams();
+}
+function saveTeam(team){
+  var endpoint = document.getElementById("tsEndpoint").value.trim() ||
+    teamStore("nikkeTeamsEndpoint");
+  var password = document.getElementById("tsPassword").value ||
+    teamStore("nikkeTeamsPassword");
+  if(!endpoint){
+    document.getElementById("teamSettings").open = true;
+    setTeamMsg(team.purpose, "err",
+      "尚未設定 Apps Script 網址：展開上方「回寫設定」填好再儲存，或用「複製名單」手動貼回「陣容」分頁這一組的 B 欄。",
+      "No Apps Script URL set yet: open Write-back settings above, or use Copy list and paste into column B of this group in the 陣容 tab.");
+    document.getElementById("teamSettings").scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+  var names = state.teamEdit.names.slice();
+  setTeamMsg(team.purpose, "", "送出中…", "Sending…");
+  fetch(endpoint, {method:"POST", mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify({password:password, purpose:team.purpose,
+      startRow:team.startRow, names:names})
+  }).then(function(){
+    team.members.forEach(function(m,i){ m.name = names[i]; });
+    state.teamEdit = null;
+    setTeamMsg(team.purpose, "ok",
+      "已送出回寫（Apps Script 不回傳結果，按「重新抓取」可確認）。突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
+      "Sent (Apps Script returns no result; tap Refresh to verify). Snapshot columns do not update automatically — re-run sync or update them manually.");
+  }).catch(function(){
+    setTeamMsg(team.purpose, "err",
+      "送出失敗，檢查 Apps Script 網址是否正確，或用「複製名單」手動貼回。",
+      "Send failed. Check the Apps Script URL, or use Copy list and paste manually.");
+  });
+}
+/* ---- 選角彈窗 ---- */
+var pickerCtx = null;
+function openPicker(purpose, slot){
+  pickerCtx = {purpose:purpose, slot:slot};
+  document.getElementById("pickerTitle").textContent =
+    purpose + " · " + L("位置 "+(slot+1), "Slot "+(slot+1));
+  document.getElementById("pickerClose").setAttribute("aria-label",
+    L("關閉選角","Close picker"));
+  var q = document.getElementById("pickerSearch");
+  q.value = "";
+  q.placeholder = L("搜尋名稱、暱稱或英文名","Search name, nickname, or English name");
+  q.setAttribute("aria-label", q.placeholder);
+  renderPickerList("");
+  document.getElementById("pickerModal").hidden = false;
+  q.focus({preventScroll:true});
+}
+function closePicker(){
+  document.getElementById("pickerModal").hidden = true;
+  pickerCtx = null;
+}
+function renderPickerList(q){
+  q = String(q||"").trim().toLowerCase();
+  var list = state.chars.filter(function(c){
+    if(!q) return true;
+    return (c.name+" "+(c.nick||"")+" "+(c.en||"")).toLowerCase().indexOf(q) >= 0;
+  }).sort(function(a,b){
+    if(a.mine.owned !== b.mine.owned) return a.mine.owned ? -1 : 1;
+    var pa=a.mine.power, pb=b.mine.power;
+    if(pa==null && pb==null) return a.idx-b.idx;
+    if(pa==null) return 1;
+    if(pb==null) return -1;
+    return (pb-pa) || (a.idx-b.idx);
+  }).slice(0,80);
+  document.getElementById("pickerList").innerHTML =
+    '<button type="button" class="picker-item clear" data-pick="">'+
+      L("清空這個位置","Clear this slot")+'</button>' +
+    list.map(function(c){
+      var bs = BURST_SHORT[c.burst] || c.burst;
+      return '<button type="button" class="picker-item" data-pick="'+esc(c.name)+'">' +
+        (displayImg(c)
+          ? '<img src="'+esc(displayImg(c))+'" alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(c.name.charAt(0))+'">'
+          : '<span class="ph" aria-hidden="true">'+esc(c.name.charAt(0))+'</span>') +
+        '<span class="pn">'+esc(dispName(c))+'</span>' +
+        '<span class="pm">'+esc([c.burst ? L("爆裂 ","Burst ")+bs : "",
+          tr(c.code), c.mine.power!=null ? fmtPower(c.mine.power) : ""]
+          .filter(Boolean).join(" · "))+'</span></button>';
+    }).join("") +
+    (list.length ? "" : '<p class="team-empty">'+
+      L("沒有符合的角色。","No matching characters.")+'</p>');
+  markLoadedImages();
+}
+document.getElementById("pageNav").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-page]"); if(!btn) return;
+  if(btn.getAttribute("data-page") !== state.page)
+    setPage(btn.getAttribute("data-page"), true);
+});
+document.getElementById("teamsBody").addEventListener("click", function(e){
+  var slotBtn = e.target.closest("[data-slot]");
+  if(slotBtn && state.teamEdit){
+    openPicker(slotBtn.getAttribute("data-purpose"),
+      parseInt(slotBtn.getAttribute("data-slot"),10));
+    return;
+  }
+  var actBtn = e.target.closest("[data-act]");
+  if(actBtn){
+    var purpose = actBtn.getAttribute("data-purpose");
+    var team = (state.teams||[]).filter(function(t){ return t.purpose===purpose; })[0];
+    if(!team) return;
+    var act = actBtn.getAttribute("data-act");
+    if(act==="edit"){
+      state.teamEdit = {purpose:purpose,
+        names: team.members.map(function(m){ return m.name; })};
+      delete state.teamMsg[purpose];
+      renderTeams();
+    }else if(act==="cancel"){
+      state.teamEdit = null;
+      renderTeams();
+    }else if(act==="copy"){
+      copyText(state.teamEdit.names.join("\n"), function(){
+        setTeamMsg(purpose, "ok",
+          "已複製五人名單，貼到「陣容」分頁這一組的 B 欄即可。",
+          "Copied the five names; paste them into column B of this group in the 陣容 tab.");
+      });
+    }else if(act==="save"){
+      saveTeam(team);
+    }
+    return;
+  }
+  var card = e.target.closest("[data-name]");
+  if(card) openDetail(card.getAttribute("data-name"));
+});
+document.getElementById("pickerSearch").addEventListener("input", function(e){
+  renderPickerList(e.target.value);
+});
+document.getElementById("pickerList").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-pick]");
+  if(!btn || !pickerCtx || !state.teamEdit) return;
+  state.teamEdit.names[pickerCtx.slot] = btn.getAttribute("data-pick");
+  closePicker();
+  renderTeams();
+});
+document.getElementById("pickerClose").addEventListener("click", closePicker);
+document.getElementById("pickerModal").addEventListener("click", function(e){
+  if(e.target.id==="pickerModal") closePicker();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key==="Escape" && !document.getElementById("pickerModal").hidden)
+    closePicker();
+});
+document.getElementById("tsSave").addEventListener("click", function(){
+  teamStore("nikkeTeamsEndpoint",
+    document.getElementById("tsEndpoint").value.trim());
+  teamStore("nikkeTeamsPassword",
+    document.getElementById("tsPassword").value);
+  document.getElementById("tsMsg").textContent =
+    L("已儲存到這台裝置。","Saved on this device.");
+});
+document.getElementById("tsCopyCode").addEventListener("click", function(){
+  copyText(APPS_SCRIPT_CODE, function(){
+    document.getElementById("tsMsg").textContent =
+      L("已複製程式碼。","Code copied.");
+  });
+});
 
 /* ---------------- events / init ---------------- */
 document.getElementById("search").addEventListener("input", function(e){
@@ -4537,6 +5047,7 @@ document.getElementById("refreshBtn").addEventListener("click", loadLive);
 
 applyStaticLang();
 applyData(FALLBACK);
+setPage(state.page, false);
 var initRoute = parseRoute(location.hash);
 if(initRoute.char){
   openDetail(initRoute.char);
