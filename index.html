@@ -1003,7 +1003,18 @@ html[lang="en"] .card-skill .lb{width:36px}
 .team-cat::before{content:"";width:5px;height:20px;background:var(--accent);border-radius:3px;flex:none}
 .team-cat .n{font-family:"Barlow Condensed",sans-serif;color:var(--muted);font-size:16px}
 .team-empty{color:var(--muted);font-size:13.5px;margin:0 0 4px;line-height:1.7}
-/* 隊伍分類改下拉選單選（選項含組數），手機不佔兩排籤列 */
+/* 「其他」分類新增組：輸入組名建一組空隊伍，直接進編輯選角 */
+.team-add{background:var(--panel);border:1.5px dashed var(--line);border-radius:14px;
+  padding:14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.team-add label{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;min-width:0;
+  font-size:12px;color:var(--muted);font-weight:700}
+.team-add input{min-height:44px;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--panel2);color:var(--ink);padding:8px 12px;font-size:16px;width:100%}
+.team-add input:focus{outline:2px solid var(--accent);border-color:transparent}
+.team-add .team-btn{min-height:44px}
+.team-add .team-add-hint{flex-basis:100%;color:var(--muted);font-size:13px;line-height:1.7;margin:0}
+.team-add .team-msg{flex-basis:100%;margin:0}
+/* 隊伍分類改下拉選單選，手機不佔兩排籤列 */
 .team-cat-row{margin:14px 0 2px}
 .team-cat-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
 .team-cat-field select{width:min(340px,100%);min-height:44px;border:1.5px solid var(--line);
@@ -1171,7 +1182,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-14</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-15</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1917,6 +1928,8 @@ var state = {
   teams: null,      /* 陣容分頁解析結果；null＝尚未抓到 */
   teamEdit: null,   /* 編輯中 {purpose, names[5]} 草稿，未存檔前不動原資料 */
   teamMsg: {},      /* 各隊存檔訊息 purpose → {kind, zh, en} */
+  teamAddDraft: "", /* 「其他」新增組輸入草稿，重新渲染不遺失 */
+  teamAddMsg: null, /* 新增組錯誤訊息 {zh, en} */
   teamCat: "general", /* 隊伍頁目前選的分類分頁籤 */
   current: null, tab: "overview", scrollY: 0
 };
@@ -4630,8 +4643,8 @@ var TEAM_CATS = [
    hintZh:"「陣容」分頁加一組、用途含「競技場」就會出現在這裡。",
    hintEn:"Add a group with 競技場 in its purpose to show it here."},
   {key:"other", zh:"其他", en:"Other",
-   hintZh:"用途不含「推圖／主線／異攔／推塔／競技場」的組會出現在這裡。",
-   hintEn:"Groups whose purpose matches none of the other tabs land here."}
+   hintZh:"用途不含「推圖／主線／異攔／推塔／競技場」的組會出現在這裡，也可以用上方「新增組」直接加一組。",
+   hintEn:"Groups whose purpose matches none of the other tabs land here. Use Add group above to create one."}
 ];
 function teamCatOf(purpose){
   var p = String(purpose || "");
@@ -4775,7 +4788,8 @@ function teamCardHtml(team){
   });
   var msg = state.teamMsg[team.purpose];
   return '<article class="team-card'+(editing?" editing":"")+'">' +
-    '<div class="team-head"><h3 class="team-purpose">'+esc(teamPurposeLabel(team.purpose))+'</h3>' +
+    '<div class="team-head"><h3 class="team-purpose">'+esc(teamPurposeLabel(team.purpose))+
+    (team.isNew ? '<span class="team-cp">'+L("（新組，未儲存）"," (new, unsaved)")+'</span>' : "")+'</h3>' +
     (hasPower ? '<span class="team-cp">'+L("總戰力","Total CP")+'<b>'+
       fmtPower(total)+'</b></span>' : "") +
     '<span class="sp"></span>' +
@@ -4788,9 +4802,12 @@ function teamCardHtml(team){
     '<div class="team-members">' +
       names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("") +
     '</div>' +
-    (editing ? '<p class="team-msg">'+L(
+    (editing ? '<p class="team-msg">'+(team.isNew ? L(
+      "這是新組：點位置選角、拖卡片互換、點右上角減號清空，選好按儲存，會透過 Apps Script 在「陣容」分頁尾端新增五列（A 欄組名、B 欄五人名單）；需要支援新增組的新版 Apps Script，程式碼在「回寫設定」裡，舊版存不進去。按取消會移除這組。突破、裝備、備註等快照欄位不會自動產生，記得跑同步或手動補。",
+      "This is a new group: tap slots to pick, drag to swap, tap the minus to clear, then Save — the Apps Script appends five rows at the end of the 陣容 tab (group name in column A, five names in column B). This needs the updated Apps Script from Write-back settings; the old version cannot create groups. Cancel removes this group. Snapshot columns are not generated — re-run sync or fill them manually.")
+      : L(
       "點位置選角、拖卡片到另一位置互換、點右上角減號清空，改完按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
-      "Tap a slot to pick, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Snapshot columns (limit break, gear, notes) do not update automatically — re-run sync or update them manually.")+'</p>' : "") +
+      "Tap a slot to pick, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Snapshot columns (limit break, gear, notes) do not update automatically — re-run sync or update them manually."))+'</p>' : "") +
     (msg ? '<p class="team-msg '+msg.kind+'" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
     (notes.length
       ? '<details class="team-notes"><summary>'+L("隊員備註","Member notes")+
@@ -4811,12 +4828,9 @@ function renderTeams(){
       L("隊伍分類","Team category");
     sel.setAttribute("aria-label", L("隊伍分類","Team category"));
     sel.innerHTML = TEAM_CATS.map(function(cat){
-      var n = state.teams == null ? null :
-        state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; }).length;
       return '<option value="'+cat.key+'"'+
         (state.teamCat===cat.key ? " selected" : "")+'>'+
-        esc(L(cat.zh,cat.en) +
-          (n === null ? "" : L("（"+n+" 組）"," ("+n+")")))+'</option>';
+        esc(L(cat.zh,cat.en))+'</option>';
     }).join("");
     sel.value = state.teamCat;
   }
@@ -4830,9 +4844,51 @@ function renderTeams(){
   var groups = state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; });
   body.innerHTML = '<h2 class="team-cat">'+esc(L(cat.zh,cat.en))+
     '<span class="n">'+groups.length+'</span></h2>' +
+    (cat.key==="other" ? teamAddHtml() : "") +
     (groups.length ? groups.map(teamCardHtml).join("")
       : '<p class="team-empty">'+esc(L(cat.hintZh,cat.hintEn))+'</p>');
   markLoadedImages();
+}
+/* 「其他」分類的新增組表單：輸入組名建空隊伍並直接進編輯 */
+function teamAddHtml(){
+  var msg = state.teamAddMsg;
+  return '<form class="team-add" id="teamAddForm">' +
+    '<label><span>'+L("新增組","Add group")+'</span>' +
+    '<input id="teamAddName" type="text" maxlength="40" autocomplete="off" value="'+
+      esc(state.teamAddDraft || "")+'" placeholder="'+
+      esc(L("輸入組名，例如：公會戰","Group name, e.g. Guild raid"))+'"></label>' +
+    '<button type="submit" class="team-btn primary">'+L("新增組","Add group")+'</button>' +
+    '<p class="team-add-hint">'+L(
+      "新增後直接進入編輯選角，儲存時會在「陣容」分頁尾端新增五列（需支援新增組的新版 Apps Script，見「回寫設定」）。組名含「推圖／主線／異攔／推塔／競技場」會自動歸到對應分類。",
+      "The new group opens in edit mode; saving appends five rows at the end of the 陣容 tab (needs the updated Apps Script in Write-back settings). Names containing 推圖 / 主線 / 異攔 / 推塔 / 競技場 land in that category instead.")+'</p>' +
+    (msg ? '<p class="team-msg err" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
+    '</form>';
+}
+function addTeamGroup(rawName){
+  var name = String(rawName || "").trim();
+  function fail(zh,en){ state.teamAddMsg = {zh:zh,en:en}; renderTeams(); }
+  if(!name)
+    return fail("先輸入組名再新增。","Enter a group name first.");
+  if(state.teamEdit)
+    return fail("先儲存或取消正在編輯的隊伍，再新增組。",
+      "Save or cancel the team you are editing before adding a group.");
+  if(name === "無限塔" || (state.teams || []).some(function(t){ return t.purpose===name; }))
+    return fail("「"+name+"」已經有一組了，換個組名，或直接編輯那一組。",
+      "A group named “"+name+"” already exists — pick another name or edit that group.");
+  var team = {purpose:name, startRow:0, isNew:true,
+    members:[0,1,2,3,4].map(function(){ return {name:"", note:""}; })};
+  state.teams.push(team);
+  state.teamAddDraft = "";
+  state.teamAddMsg = null;
+  /* 組名含分類關鍵字就跳到該分類，免得新組在「其他」裡消失 */
+  state.teamCat = teamCatOf(name);
+  state.teamEdit = {purpose:name, names:["","","","",""]};
+  delete state.teamMsg[name];
+  renderTeams();
+  var saveBtn = Array.prototype.filter.call(
+    document.querySelectorAll('#teamsBody [data-act="save"]'),
+    function(b){ return b.getAttribute("data-purpose")===name; })[0];
+  if(saveBtn) saveBtn.scrollIntoView({block:"center"});
 }
 /* ---- 回寫設定（endpoint 寫死；密碼由瀏覽器密碼管理員記住，網站本身不保存） ---- */
 var TEAM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyAYTGEnJKPSN74SeL3NQXq9aflZDc7vedKFeN1finEtdoTGEG0c6Mp-0BnAooxF-E/exec";
@@ -4842,16 +4898,40 @@ var APPS_SCRIPT_CODE = [
   '  var data = JSON.parse(e.postData.contents);',
   '  if (data.password !== PASSWORD)',
   '    return ContentService.createTextOutput("bad password");',
+  '  var purpose = String(data.purpose || "").trim();',
+  '  var names = data.names || data.members || [];',
+  '  if (!purpose)',
+  '    return ContentService.createTextOutput("missing purpose");',
   '  var sheet = SpreadsheetApp.getActiveSpreadsheet()',
   '    .getSheetByName("陣容");',
-  '  var purposes = sheet.getRange("A:A").getValues();',
-  '  var row = 0;',
-  '  for (var i = 0; i < purposes.length; i++)',
-  '    if (purposes[i][0] === data.purpose) { row = i + 1; break; }',
-  '  if (!row) row = data.startRow;',
-  '  for (var k = 0; k < 5; k++)',
-  '    sheet.getRange(row + k, 2).setValue(data.names[k] || "");',
-  '  return ContentService.createTextOutput("ok");',
+  '  if (!sheet)',
+  '    return ContentService.createTextOutput("missing sheet");',
+  '  var lock = LockService.getScriptLock();',
+  '  lock.waitLock(10000);',
+  '  try {',
+  '    var purposes = sheet.getRange("A:A").getValues();',
+  '    var row = 0, lastPurposeRow = 0;',
+  '    for (var i = 0; i < purposes.length; i++) {',
+  '      var v = String(purposes[i][0] || "").trim();',
+  '      if (v) {',
+  '        lastPurposeRow = i + 1;',
+  '        if (v === purpose && !row) row = i + 1;',
+  '      }',
+  '    }',
+  '    var created = false;',
+  '    if (!row) {',
+  '      // 找不到用途：在尾端新增一組（空一列＋五列）',
+  '      row = lastPurposeRow > 1 ? lastPurposeRow + 6 : 2;',
+  '      sheet.getRange(row, 1).setValue(purpose);',
+  '      created = true;',
+  '    }',
+  '    for (var k = 0; k < 5; k++)',
+  '      sheet.getRange(row + k, 2).setValue(names[k] || "");',
+  '    return ContentService.createTextOutput(',
+  '      created ? "created" : "ok");',
+  '  } finally {',
+  '    lock.releaseLock();',
+  '  }',
   '}'
 ].join("\n");
 /* 舊版曾把密碼存在裝置上，現在改為每次儲存輸入，先清掉舊的 */
@@ -4866,8 +4946,8 @@ function renderTeamSettings(){
   document.getElementById("tsCopyCode").textContent =
     L("複製 Apps Script 程式碼","Copy Apps Script code");
   document.getElementById("tsHelp").textContent = L(
-    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份，重新部署時才需要。",
-    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup, only needed if you redeploy.");
+    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份（新版支援「其他」分類新增組：找不到用途時在「陣容」尾端新增五列）。若試算表端還是舊版，請複製新版貼上並重新部署（管理部署作業→新版本），新增組才存得進去。",
+    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup (the updated version supports adding groups from the Other tab: an unknown purpose is appended as five new rows at the end of 陣容). If the spreadsheet still runs the old version, paste this code in and redeploy (Manage deployments → New version) so new groups can be saved.");
   document.getElementById("tsCode").textContent = APPS_SCRIPT_CODE;
 }
 function openTeamSettings(){
@@ -4927,16 +5007,26 @@ function submitTeamSave(password){
   var team = pendingSave.team, names = pendingSave.names;
   closePasswordModal();
   setTeamMsg(team.purpose, "", "送出中…", "Sending…");
+  var wasNew = !!team.isNew;
   fetch(TEAM_ENDPOINT, {method:"POST", mode:"no-cors",
     headers:{"Content-Type":"text/plain;charset=utf-8"},
     body: JSON.stringify({password:password, purpose:team.purpose,
-      startRow:team.startRow, names:names})
+      startRow:team.startRow || 0, names:names, members:names,
+      isNew:wasNew, create:wasNew})
   }).then(function(){
     team.members.forEach(function(m,i){ m.name = names[i]; });
+    team.isNew = false;
+    if(wasNew) team.unconfirmed = true;
     state.teamEdit = null;
-    setTeamMsg(team.purpose, "ok",
-      "已送出回寫（Apps Script 不回傳結果，按「重新抓取」可確認）。突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
-      "Sent (Apps Script returns no result; tap Refresh to verify). Snapshot columns do not update automatically — re-run sync or update them manually.");
+    if(wasNew){
+      setTeamMsg(team.purpose, "ok",
+        "已送出新增組（Apps Script 不回傳結果，按「重新抓取」確認「陣容」尾端有沒有多出這一組）。若沒出現，代表試算表端還是舊版 Apps Script：到「回寫設定」複製新版程式碼、貼上並重新部署後，再編輯儲存一次。突破、裝備、備註等快照欄位不會自動產生，記得跑同步或手動補。",
+        "New group sent (Apps Script returns no result; tap Refresh to check whether it appeared at the end of 陣容). If it did not, the spreadsheet still runs the old Apps Script: copy the updated code from Write-back settings, paste it in, redeploy, then edit and save again. Snapshot columns are not generated — re-run sync or fill them manually.");
+    }else{
+      setTeamMsg(team.purpose, "ok",
+        "已送出回寫（Apps Script 不回傳結果，按「重新抓取」可確認）。突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
+        "Sent (Apps Script returns no result; tap Refresh to verify). Snapshot columns do not update automatically — re-run sync or update them manually.");
+    }
   }).catch(function(){
     setTeamMsg(team.purpose, "err",
       "送出失敗，檢查密碼與網路，或用「複製名單」手動貼回。",
@@ -5016,6 +5106,15 @@ document.getElementById("pageNav").addEventListener("click", function(e){
   var btn = e.target.closest("[data-page]"); if(!btn) return;
   if(btn.getAttribute("data-page") !== state.page)
     setPage(btn.getAttribute("data-page"), true);
+});
+document.getElementById("teamsBody").addEventListener("submit", function(e){
+  if(e.target.id !== "teamAddForm") return;
+  e.preventDefault();
+  var input = document.getElementById("teamAddName");
+  addTeamGroup(input ? input.value : "");
+});
+document.getElementById("teamsBody").addEventListener("input", function(e){
+  if(e.target.id === "teamAddName") state.teamAddDraft = e.target.value;
 });
 document.getElementById("teamCatSelect").addEventListener("change", function(e){
   var key = e.target.value;
@@ -5135,12 +5234,24 @@ document.getElementById("teamsBody").addEventListener("click", function(e){
       renderTeams();
     }else if(act==="cancel"){
       state.teamEdit = null;
+      if(team.isNew){
+        /* 還沒儲存的新組取消就整組移除，回到「其他」 */
+        state.teams = state.teams.filter(function(t){ return t!==team; });
+        delete state.teamMsg[purpose];
+        state.teamCat = "other";
+      }
       renderTeams();
     }else if(act==="copy"){
       copyText(state.teamEdit.names.join("\n"), function(){
-        setTeamMsg(purpose, "ok",
-          "已複製五人名單，貼到「陣容」分頁這一組的 B 欄即可。",
-          "Copied the five names; paste them into column B of this group in the 陣容 tab.");
+        if(team.isNew){
+          setTeamMsg(purpose, "ok",
+            "已複製五人名單。手動新增的話，在「陣容」分頁尾端空一列、A 欄寫組名「"+purpose+"」，再把名單貼到同一列起的 B 欄五列。",
+            "Copied the five names. To add manually, leave a blank row at the end of 陣容, write “"+purpose+"” in column A, then paste the names into column B for five rows starting on that row.");
+        }else{
+          setTeamMsg(purpose, "ok",
+            "已複製五人名單，貼到「陣容」分頁這一組的 B 欄即可。",
+            "Copied the five names; paste them into column B of this group in the 陣容 tab.");
+        }
       });
     }else if(act==="save"){
       saveTeam(team);
