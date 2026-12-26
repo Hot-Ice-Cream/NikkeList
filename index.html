@@ -1133,7 +1133,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-12</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-13</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1167,10 +1167,11 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 <div class="info-modal" id="pwModal" hidden role="dialog" aria-modal="true" aria-labelledby="pwTitle">
   <div class="info-card">
     <div class="info-head"><span class="dia" aria-hidden="true">◆</span><span class="info-title" id="pwTitle">輸入回寫密碼</span><button type="button" class="info-close" id="pwClose" aria-label="取消回寫">×</button></div>
-    <form class="info-body ts-body" id="pwForm">
+    <form class="info-body ts-body" id="pwForm" method="post" autocomplete="on">
       <p id="pwHelp"></p>
-      <label><span id="pwPasswordLabel">密碼</span>
-        <input id="pwPassword" type="password" autocomplete="off"></label>
+      <input id="pwUsername" name="username" type="hidden" autocomplete="username" value="妮姬隊伍回寫">
+      <label for="pwPassword"><span id="pwPasswordLabel">密碼</span>
+        <input id="pwPassword" name="password" type="password" autocomplete="current-password"></label>
       <p class="team-msg err" id="pwMsg" aria-live="polite"></p>
       <div class="ts-row"><span class="sp"></span>
         <button type="button" class="team-btn" id="pwCancel">取消</button>
@@ -4774,7 +4775,7 @@ function renderTeams(){
       : '<p class="team-empty">'+esc(L(cat.hintZh,cat.hintEn))+'</p>');
   markLoadedImages();
 }
-/* ---- 回寫設定（endpoint 寫死；密碼不存裝置，每次儲存彈窗輸入） ---- */
+/* ---- 回寫設定（endpoint 寫死；密碼由瀏覽器密碼管理員記住，網站本身不保存） ---- */
 var TEAM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyAYTGEnJKPSN74SeL3NQXq9aflZDc7vedKFeN1finEtdoTGEG0c6Mp-0BnAooxF-E/exec";
 var APPS_SCRIPT_CODE = [
   'var PASSWORD = "改成你的密碼";',
@@ -4806,8 +4807,8 @@ function renderTeamSettings(){
   document.getElementById("tsCopyCode").textContent =
     L("複製 Apps Script 程式碼","Copy Apps Script code");
   document.getElementById("tsHelp").textContent = L(
-    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，密碼不會存在這台裝置。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份，重新部署時才需要。",
-    "The write-back URL is built into this page. Saving a team pops up a password prompt each time, and the password is never stored on this device. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup, only needed if you redeploy.");
+    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份，重新部署時才需要。",
+    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup, only needed if you redeploy.");
   document.getElementById("tsCode").textContent = APPS_SCRIPT_CODE;
 }
 function openTeamSettings(){
@@ -4834,7 +4835,7 @@ function setTeamMsg(purpose, kind, zh, en){
   state.teamMsg[purpose] = {kind:kind, zh:zh, en:en};
   renderTeams();
 }
-/* 儲存先彈窗問密碼，輸入後才送出；密碼不存裝置 */
+/* 儲存先彈窗問密碼，輸入後才送出；標準表單讓密碼管理員記住並自動填 */
 var pendingSave = null;
 function saveTeam(team){
   pendingSave = {team:team, names:state.teamEdit.names.slice()};
@@ -4843,21 +4844,25 @@ function saveTeam(team){
   document.getElementById("pwClose").setAttribute("aria-label",
     L("取消回寫","Cancel write-back"));
   document.getElementById("pwHelp").textContent = L(
-    "儲存「"+teamPurposeLabel(team.purpose)+"」前請輸入回寫密碼，輸入後才會送出；密碼不會存在這台裝置。",
-    "Enter the write-back password to save “"+teamPurposeLabel(team.purpose)+"”. It is sent only after you confirm and is never stored on this device.");
+    "儲存「"+teamPurposeLabel(team.purpose)+"」前請輸入回寫密碼，輸入後才會送出；可讓 Chrome／Google 密碼管理員記住，下次自動填入。",
+    "Enter the write-back password to save “"+teamPurposeLabel(team.purpose)+"”. Chrome / Google Password Manager can remember it and autofill it next time.");
   document.getElementById("pwPasswordLabel").textContent = L("密碼","Password");
   document.getElementById("pwCancel").textContent = L("取消","Cancel");
   document.getElementById("pwSubmit").textContent = L("送出回寫","Send");
   document.getElementById("pwMsg").textContent = "";
   var input = document.getElementById("pwPassword");
-  input.value = "";
+  /* 不清掉密碼管理員已自動填入的值；取消或送出後才清 */
   document.getElementById("pwModal").hidden = false;
   input.focus({preventScroll:true});
 }
 function closePasswordModal(){
   document.getElementById("pwModal").hidden = true;
-  document.getElementById("pwPassword").value = "";
   pendingSave = null;
+  /* 稍等再清，讓密碼管理員有時間擷取剛送出的表單 */
+  setTimeout(function(){
+    if(document.getElementById("pwModal").hidden)
+      document.getElementById("pwPassword").value = "";
+  }, 800);
 }
 function submitTeamSave(password){
   var team = pendingSave.team, names = pendingSave.names;
@@ -5127,6 +5132,14 @@ document.getElementById("pwForm").addEventListener("submit", function(e){
         "Enter the password first, or cancel and use Copy list instead.");
     document.getElementById("pwPassword").focus({preventScroll:true});
     return;
+  }
+  /* 標準表單送出時請瀏覽器密碼管理員記住（不支援的環境直接略過） */
+  if(window.PasswordCredential && navigator.credentials && navigator.credentials.store){
+    try{
+      navigator.credentials.store(
+        new PasswordCredential(document.getElementById("pwForm"))
+      ).catch(function(){});
+    }catch(e){}
   }
   submitTeamSave(password);
 });
