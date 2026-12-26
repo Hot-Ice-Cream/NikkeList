@@ -1001,6 +1001,14 @@ html[lang="en"] .card-skill .lb{width:36px}
 .team-cat::before{content:"";width:5px;height:20px;background:var(--accent);border-radius:3px;flex:none}
 .team-cat .n{font-family:"Barlow Condensed",sans-serif;color:var(--muted);font-size:16px}
 .team-empty{color:var(--muted);font-size:13.5px;margin:0 0 4px;line-height:1.7}
+.team-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 2px}
+.team-tabs button{min-height:38px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--panel);color:var(--muted);font-weight:800;font-size:13.5px;
+  display:inline-flex;align-items:center;gap:7px}
+.team-tabs button:hover{border-color:var(--accent);color:var(--ink)}
+.team-tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.team-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.team-tabs .n{font-family:"Barlow Condensed",sans-serif;font-size:15px;opacity:.75}
 .team-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .team-card.editing{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .team-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -1101,10 +1109,8 @@ button.team-member:focus-visible{outline:3px solid var(--accent);outline-offset:
  </div>
  <section class="teams" id="teamsPage" hidden aria-label="隊伍">
   <details class="team-settings" id="teamSettings">
-    <summary id="tsSummary">回寫設定（Apps Script）</summary>
+    <summary id="tsSummary">回寫設定（只要密碼）</summary>
     <div class="ts-row">
-      <label><span id="tsEndpointLabel">Apps Script 網址</span>
-        <input id="tsEndpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
       <label><span id="tsPasswordLabel">密碼</span>
         <input id="tsPassword" type="password" autocomplete="off"></label>
       <button type="button" class="team-btn primary" id="tsSave">儲存設定</button>
@@ -1114,12 +1120,13 @@ button.team-member:focus-visible{outline:3px solid var(--accent);outline-offset:
     <div class="ts-row"><button type="button" class="team-btn" id="tsCopyCode">複製 Apps Script 程式碼</button>
     <span class="team-msg" id="tsMsg" aria-live="polite"></span></div>
   </details>
+  <div class="team-tabs" id="teamTabs" role="tablist" aria-label="隊伍分類"></div>
   <div id="teamsBody" aria-live="polite"></div>
  </section>
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-8</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-9</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1836,6 +1843,7 @@ var state = {
   teams: null,      /* 陣容分頁解析結果；null＝尚未抓到 */
   teamEdit: null,   /* 編輯中 {purpose, names[5]} 草稿，未存檔前不動原資料 */
   teamMsg: {},      /* 各隊存檔訊息 purpose → {kind, zh, en} */
+  teamCat: "general", /* 隊伍頁目前選的分類分頁籤 */
   current: null, tab: "overview", scrollY: 0
 };
 LANG = parseRoute(location.hash).lang;
@@ -4544,7 +4552,9 @@ var TEAM_CATS = [
   {key:"tower", zh:"企業塔", en:"Manufacturer Tower",
    hintZh:"「陣容」分頁加一組、用途含「推塔」就會出現在這裡。",
    hintEn:"Add a group with 推塔 in its purpose to show it here."},
-  {key:"other", zh:"其他", en:"Other", hintZh:"", hintEn:""}
+  {key:"other", zh:"其他", en:"Other",
+   hintZh:"用途不含「推圖／主線／異攔／推塔」的組會出現在這裡，目前沒有。",
+   hintEn:"Groups whose purpose matches none of the other tabs land here; none yet."}
 ];
 function teamCatOf(purpose){
   var p = String(purpose || "");
@@ -4674,23 +4684,34 @@ function teamCardHtml(team){
 function renderTeams(){
   var body = document.getElementById("teamsBody");
   if(!body) return;
+  var tabs = document.getElementById("teamTabs");
+  if(tabs){
+    tabs.setAttribute("aria-label", L("隊伍分類","Team categories"));
+    tabs.innerHTML = TEAM_CATS.map(function(cat){
+      var n = state.teams == null ? "" :
+        state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; }).length;
+      return '<button type="button" role="tab" data-team-cat="'+cat.key+
+        '" aria-selected="'+String(state.teamCat===cat.key)+'">'+
+        esc(L(cat.zh,cat.en))+
+        (n === "" ? "" : '<span class="n">'+n+'</span>')+'</button>';
+    }).join("");
+  }
   if(state.teams == null){
     body.innerHTML = '<p class="team-empty">'+L(
       "正在讀取試算表「陣容」分頁…若一直沒出現，按上方「重新抓取」再試一次。",
       "Loading the sheet's 陣容 tab… if it never appears, tap Refresh above.")+'</p>';
     return;
   }
-  body.innerHTML = TEAM_CATS.map(function(cat){
-    var groups = state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; });
-    if(cat.key==="other" && !groups.length) return "";
-    return '<h2 class="team-cat">'+esc(L(cat.zh,cat.en))+
-      '<span class="n">'+groups.length+'</span></h2>' +
-      (groups.length ? groups.map(teamCardHtml).join("")
-        : '<p class="team-empty">'+esc(L(cat.hintZh,cat.hintEn))+'</p>');
-  }).join("");
+  var cat = TEAM_CATS.filter(function(c){ return c.key===state.teamCat; })[0] || TEAM_CATS[0];
+  var groups = state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; });
+  body.innerHTML = '<h2 class="team-cat">'+esc(L(cat.zh,cat.en))+
+    '<span class="n">'+groups.length+'</span></h2>' +
+    (groups.length ? groups.map(teamCardHtml).join("")
+      : '<p class="team-empty">'+esc(L(cat.hintZh,cat.hintEn))+'</p>');
   markLoadedImages();
 }
-/* ---- 回寫設定（Apps Script endpoint＋密碼，存本機瀏覽器） ---- */
+/* ---- 回寫設定（endpoint 寫死，密碼存本機瀏覽器） ---- */
+var TEAM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyAYTGEnJKPSN74SeL3NQXq9aflZDc7vedKFeN1finEtdoTGEG0c6Mp-0BnAooxF-E/exec";
 var APPS_SCRIPT_CODE = [
   'var PASSWORD = "改成你的密碼";',
   'function doPost(e) {',
@@ -4716,22 +4737,18 @@ function teamStore(key, value){
   }catch(e){ return ""; }
 }
 function renderTeamSettings(){
-  var ep = document.getElementById("tsEndpoint");
-  if(!ep) return;
+  var pw = document.getElementById("tsPassword");
+  if(!pw) return;
   document.getElementById("tsSummary").textContent =
-    L("回寫設定（Apps Script）","Write-back settings (Apps Script)");
-  document.getElementById("tsEndpointLabel").textContent =
-    L("Apps Script 網址","Apps Script URL");
+    L("回寫設定（只要密碼）","Write-back settings (password only)");
   document.getElementById("tsPasswordLabel").textContent = L("密碼","Password");
   document.getElementById("tsSave").textContent = L("儲存設定","Save settings");
   document.getElementById("tsCopyCode").textContent =
     L("複製 Apps Script 程式碼","Copy Apps Script code");
   document.getElementById("tsHelp").textContent = L(
-    "在「冰淇淋妮姬列表」試算表開 擴充功能 → Apps Script，貼上下方程式碼、把密碼改成自己的，部署為網頁應用程式（執行身分：我；存取權：所有人），把部署網址和密碼填在這裡。設定只存在這台裝置的瀏覽器裡；未設定時編輯頁可用「複製名單」手動貼回「陣容」分頁 B 欄。",
-    "In the spreadsheet, open Extensions → Apps Script, paste the code below, set your own password, deploy as a web app (execute as: me; access: anyone), then fill in the deployment URL and password here. Settings stay in this browser; without them, use Copy list in edit mode and paste into column B of the 陣容 tab manually.");
+    "回寫網址已寫入網站，只要填密碼就好；密碼只存在這台裝置的瀏覽器裡。未填密碼時，編輯頁可用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份，重新部署時才需要。",
+    "The write-back URL is built into this page — just enter the password. It stays in this browser only. Without it, use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup, only needed if you redeploy.");
   document.getElementById("tsCode").textContent = APPS_SCRIPT_CODE;
-  if(!ep.value) ep.value = teamStore("nikkeTeamsEndpoint");
-  var pw = document.getElementById("tsPassword");
   if(!pw.value) pw.value = teamStore("nikkeTeamsPassword");
 }
 function copyText(text, done){
@@ -4751,15 +4768,14 @@ function setTeamMsg(purpose, kind, zh, en){
   renderTeams();
 }
 function saveTeam(team){
-  var endpoint = document.getElementById("tsEndpoint").value.trim() ||
-    teamStore("nikkeTeamsEndpoint");
+  var endpoint = TEAM_ENDPOINT;
   var password = document.getElementById("tsPassword").value ||
     teamStore("nikkeTeamsPassword");
-  if(!endpoint){
+  if(!password){
     document.getElementById("teamSettings").open = true;
     setTeamMsg(team.purpose, "err",
-      "尚未設定 Apps Script 網址：展開上方「回寫設定」填好再儲存，或用「複製名單」手動貼回「陣容」分頁這一組的 B 欄。",
-      "No Apps Script URL set yet: open Write-back settings above, or use Copy list and paste into column B of this group in the 陣容 tab.");
+      "尚未填密碼：展開上方「回寫設定」填好再儲存，或用「複製名單」手動貼回「陣容」分頁這一組的 B 欄。",
+      "No password set yet: open Write-back settings above, or use Copy list and paste into column B of this group in the 陣容 tab.");
     document.getElementById("teamSettings").scrollIntoView({behavior:"smooth", block:"start"});
     return;
   }
@@ -4777,8 +4793,8 @@ function saveTeam(team){
       "Sent (Apps Script returns no result; tap Refresh to verify). Snapshot columns do not update automatically — re-run sync or update them manually.");
   }).catch(function(){
     setTeamMsg(team.purpose, "err",
-      "送出失敗，檢查 Apps Script 網址是否正確，或用「複製名單」手動貼回。",
-      "Send failed. Check the Apps Script URL, or use Copy list and paste manually.");
+      "送出失敗，檢查密碼與網路，或用「複製名單」手動貼回。",
+      "Send failed. Check the password and connection, or use Copy list and paste manually.");
   });
 }
 /* ---- 選角彈窗 ---- */
@@ -4837,6 +4853,11 @@ document.getElementById("pageNav").addEventListener("click", function(e){
   if(btn.getAttribute("data-page") !== state.page)
     setPage(btn.getAttribute("data-page"), true);
 });
+document.getElementById("teamTabs").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-team-cat]"); if(!btn) return;
+  var key = btn.getAttribute("data-team-cat");
+  if(key !== state.teamCat){ state.teamCat = key; renderTeams(); }
+});
 document.getElementById("teamsBody").addEventListener("click", function(e){
   var slotBtn = e.target.closest("[data-slot]");
   if(slotBtn && state.teamEdit){
@@ -4891,8 +4912,6 @@ document.addEventListener("keydown", function(e){
     closePicker();
 });
 document.getElementById("tsSave").addEventListener("click", function(){
-  teamStore("nikkeTeamsEndpoint",
-    document.getElementById("tsEndpoint").value.trim());
   teamStore("nikkeTeamsPassword",
     document.getElementById("tsPassword").value);
   document.getElementById("tsMsg").textContent =
