@@ -1003,14 +1003,13 @@ html[lang="en"] .card-skill .lb{width:36px}
 .team-cat::before{content:"";width:5px;height:20px;background:var(--accent);border-radius:3px;flex:none}
 .team-cat .n{font-family:"Barlow Condensed",sans-serif;color:var(--muted);font-size:16px}
 .team-empty{color:var(--muted);font-size:13.5px;margin:0 0 4px;line-height:1.7}
-.team-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 2px}
-.team-tabs button{min-height:38px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);
-  background:var(--panel);color:var(--muted);font-weight:800;font-size:13.5px;
-  display:inline-flex;align-items:center;gap:7px}
-.team-tabs button:hover{border-color:var(--accent);color:var(--ink)}
-.team-tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.team-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.team-tabs .n{font-family:"Barlow Condensed",sans-serif;font-size:15px;opacity:.75}
+/* 隊伍分類改下拉選單選（選項含組數），手機不佔兩排籤列 */
+.team-cat-row{margin:14px 0 2px}
+.team-cat-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:700}
+.team-cat-field select{width:min(340px,100%);min-height:44px;border:1.5px solid var(--line);
+  border-radius:10px;background:var(--panel);color:var(--ink);
+  padding:8px 12px;font-size:16px;font-weight:800}
+.team-cat-field select:focus{outline:2px solid var(--accent);border-color:transparent}
 .team-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .team-card.editing{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .team-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -1049,6 +1048,22 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 .tm-portrait .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:var(--muted)}
 .tm-pos{position:absolute;top:6px;left:6px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;
   background:rgba(16,18,21,.78);color:#fff;border-radius:6px;padding:0 7px;line-height:1.5}
+/* 代碼／武器／爆裂改圖標疊在頭像左側（照圖鑑卡左側圖標作法，位置編號下方直排），
+   卡下只留名稱與戰力，不再放文字標籤 */
+.tm-icons{position:absolute;left:2px;top:34px;display:flex;flex-direction:column;gap:3px;z-index:2}
+.tm-portrait .p-icon{width:34px;height:27px}
+.tm-portrait .p-icon img{width:27px;height:22px;object-fit:contain;
+  filter:drop-shadow(1px 0 0 rgba(0,0,0,.5)) drop-shadow(-1px 0 0 rgba(0,0,0,.5))
+    drop-shadow(0 1px 0 rgba(0,0,0,.5)) drop-shadow(0 -1px 0 rgba(0,0,0,.5))
+    drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.team-member.notowned .tm-portrait .p-icon img{opacity:1;
+  filter:drop-shadow(1px 0 0 rgba(0,0,0,.5)) drop-shadow(-1px 0 0 rgba(0,0,0,.5))
+    drop-shadow(0 1px 0 rgba(0,0,0,.5)) drop-shadow(0 -1px 0 rgba(0,0,0,.5))
+    drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.tm-portrait .p-icon.burst{font-size:19px}
+/* 類型圖標疊頭像右上（企業不加）；編輯時右上是移除減號，類型圖標下移讓位 */
+.tm-type{position:absolute;right:2px;top:6px;z-index:2}
+.team-member.editable .tm-type{top:40px}
 .tm-body{padding:8px 6px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0;flex:1}
 .team-member.empty .tm-change,.team-member.empty .tm-power{margin-top:auto}
 .tm-name{font-weight:900;font-size:13.5px;line-height:1.35;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1072,11 +1087,34 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 .picker-none{grid-column:1/-1}
 @media (max-width:680px){
   .picker-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-  .team-members{gap:6px}
-  .tm-name{font-size:11.5px}
-  .tm-meta .tag{font-size:10.5px;padding:1px 5px}
-  .tm-power{font-size:10.5px}.tm-power b{font-size:13px}
-  .team-card{padding:11px}
+  /* 手機五卡一列等比例縮放：外框內距收窄把寬度還給卡片，
+     名稱改換行顯示完整（不截斷），爆裂／代碼圖標縮小疊頭像，
+     戰力標籤與數字上下排，字級隨寬度縮 */
+  .team-card{padding:10px 8px}
+  .team-head{gap:7px;margin-bottom:9px}
+  .team-purpose{font-size:15.5px}
+  .team-cp{font-size:11.5px}.team-cp b{font-size:16px}
+  .team-head .team-btn{min-height:36px;padding:5px 11px;font-size:12.5px}
+  .team-members{gap:5px}
+  .tm-body{padding:6px 2px 8px;gap:3px}
+  .tm-name{font-size:clamp(10px,2.85vw,11.5px);line-height:1.3;min-height:2.6em;
+    white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+    display:flex;align-items:center;justify-content:center}
+  .tm-icons{left:1px;top:28px;gap:2px}
+  .tm-portrait .p-icon{width:23px;height:19px}
+  .tm-portrait .p-icon img{width:19px;height:16px}
+  .tm-portrait .p-icon.burst{font-size:14px}
+  .tm-type{right:1px;top:4px}
+  .team-member.editable .tm-type{top:34px}
+  .tm-meta .tag{font-size:10px;padding:1px 5px;gap:3px;white-space:nowrap;line-height:1.45}
+  .tm-meta .tag-icon{height:12px;max-width:14px}
+  .tm-power{display:flex;flex-direction:column;align-items:center;line-height:1.3;
+    font-size:clamp(9px,2.6vw,10.5px)}
+  .tm-power b{font-size:clamp(12px,3.6vw,14px);margin-left:0}
+  .tm-change{font-size:10px;white-space:nowrap}
+  .tm-pos{top:4px;left:4px;font-size:11px;padding:0 5px}
+  .tm-remove{top:4px;right:4px;width:24px;height:24px;font-size:16px}
+  .tm-empty-plus{font-size:34px}
 }
 /* 版本號：右下角低調小字，方便確認更新了沒；每次建置遞增（改下面 HTML 的文字） */
 .version-badge{position:fixed;right:10px;z-index:90;pointer-events:none;
@@ -1127,13 +1165,13 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
   <div class="team-settings-bar">
     <button type="button" class="team-btn" id="tsOpen">回寫設定</button>
   </div>
-  <div class="team-tabs" id="teamTabs" role="tablist" aria-label="隊伍分類"></div>
+  <div class="team-cat-row"><label class="team-cat-field"><span id="teamCatLabel">隊伍分類</span><select id="teamCatSelect" aria-label="隊伍分類"></select></label></div>
   <div id="teamsBody" aria-live="polite"></div>
  </section>
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-13</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-14</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -4657,23 +4695,37 @@ function teamNames(team){
     return state.teamEdit.names;
   return team.members.map(function(m){ return m.name; });
 }
+/* 隊伍卡頭像左側圖標：代碼／武器／爆裂三個直排，照圖鑑卡左側作法，
+   無框疊圖、hover 顯示名稱；卡下只留名稱與戰力 */
+function teamIconsHtml(ch){
+  var items = [];
+  if(ch.code) items.push('<span class="p-icon" title="'+L("代碼：","Code: ")+esc(tr(ch.code))+'">'+pIconImg(CODE_ICONS[ch.code])+'</span>');
+  if(ch.weapon) items.push('<span class="p-icon" title="'+L("槍種：","Weapon: ")+esc(tr(ch.weapon))+'">'+pIconImg(WEAPON_ICONS[ch.weapon])+'</span>');
+  if(ch.burst){
+    var bs = BURST_SHORT[ch.burst] || ch.burst;
+    if(BURST_ICONS[bs]){
+      items.push('<span class="p-icon" title="'+L("爆裂 ","Burst ")+esc(bs)+'">'+pIconImg(BURST_ICONS[bs])+'</span>');
+    }else{
+      items.push('<span class="p-icon burst '+(BURST_CLS[bs]||"b3")+'" title="'+L("爆裂 ","Burst ")+esc(bs)+'">'+esc(bs)+'</span>');
+    }
+  }
+  var type = (ch.type && TYPE_ICONS[ch.type])
+    ? '<span class="tm-type" aria-hidden="true"><span class="p-icon" title="'+
+      L("類型：","Class: ")+esc(tr(ch.type))+'">'+pIconImg(TYPE_ICONS[ch.type])+'</span></span>'
+    : "";
+  return (items.length ? '<span class="tm-icons" aria-hidden="true">'+items.join("")+'</span>' : "") + type;
+}
 function teamMemberHtml(team, slot, name, editing){
   var ch = name ? state.byName[name] : null;
   var inner;
   if(ch){
-    var bs = BURST_SHORT[ch.burst] || ch.burst;
     inner = '<span class="tm-portrait">' +
       (displayImg(ch)
         ? '<img src="'+esc(displayImg(ch))+'"'+(ch.costumeImg && ch.img ? ' data-fallback="'+esc(ch.img)+'"' : "")+
           ' alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="'+esc(ch.name.charAt(0))+'">'
         : '<span class="ph" aria-hidden="true">'+esc(ch.name.charAt(0))+'</span>') +
-      '<span class="tm-pos">'+(slot+1)+'</span></span>' +
+      '<span class="tm-pos">'+(slot+1)+'</span>' + teamIconsHtml(ch) + '</span>' +
       '<span class="tm-body"><span class="tm-name" title="'+esc(dispName(ch))+'">'+esc(dispName(ch))+'</span>' +
-      '<span class="tm-meta">' +
-        (ch.burst ? '<span class="tag">'+iconImg(BURST_ICONS[bs])+
-          esc(L("爆裂 ","Burst ")+bs)+'</span>' : "") +
-        (ch.code ? codeTag(ch.code) : "") +
-      '</span>' +
       '<span class="tm-power">'+L("戰力","CP")+'<b>'+fmtPower(ch.mine.power)+'</b></span>' +
       (editing ? '<span class="tm-change">'+L("點按更換","Tap to change")+'</span>' : "") +
       '</span>';
@@ -4701,9 +4753,13 @@ function teamMemberHtml(team, slot, name, editing){
       esc(team.purpose)+'" tabindex="0" role="button" aria-label="'+
       esc(L("更換位置 "+(slot+1),"Change slot "+(slot+1)))+'">'+inner+removeBtn+'</div>';
   }
-  if(ch)
+  if(ch){
+    var desc = [ch.burst ? L("爆裂 ","Burst ")+(BURST_SHORT[ch.burst]||ch.burst) : "",
+      ch.code ? tr(ch.code) : "", ch.weapon ? tr(ch.weapon) : ""]
+      .filter(Boolean).join("・");
     return '<button type="button" class="'+cls+'" data-name="'+esc(ch.name)+
-      '" aria-label="'+esc(dispName(ch))+'">'+inner+'</button>';
+      '" aria-label="'+esc(dispName(ch)+(desc ? "（"+desc+"）" : ""))+'">'+inner+'</button>';
+  }
   return '<div class="'+cls+'">'+inner+'</div>';
 }
 function teamCardHtml(team){
@@ -4749,17 +4805,20 @@ function teamCardHtml(team){
 function renderTeams(){
   var body = document.getElementById("teamsBody");
   if(!body) return;
-  var tabs = document.getElementById("teamTabs");
-  if(tabs){
-    tabs.setAttribute("aria-label", L("隊伍分類","Team categories"));
-    tabs.innerHTML = TEAM_CATS.map(function(cat){
-      var n = state.teams == null ? "" :
+  var sel = document.getElementById("teamCatSelect");
+  if(sel){
+    document.getElementById("teamCatLabel").textContent =
+      L("隊伍分類","Team category");
+    sel.setAttribute("aria-label", L("隊伍分類","Team category"));
+    sel.innerHTML = TEAM_CATS.map(function(cat){
+      var n = state.teams == null ? null :
         state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; }).length;
-      return '<button type="button" role="tab" data-team-cat="'+cat.key+
-        '" aria-selected="'+String(state.teamCat===cat.key)+'">'+
-        esc(L(cat.zh,cat.en))+
-        (n === "" ? "" : '<span class="n">'+n+'</span>')+'</button>';
+      return '<option value="'+cat.key+'"'+
+        (state.teamCat===cat.key ? " selected" : "")+'>'+
+        esc(L(cat.zh,cat.en) +
+          (n === null ? "" : L("（"+n+" 組）"," ("+n+")")))+'</option>';
     }).join("");
+    sel.value = state.teamCat;
   }
   if(state.teams == null){
     body.innerHTML = '<p class="team-empty">'+L(
@@ -4958,9 +5017,8 @@ document.getElementById("pageNav").addEventListener("click", function(e){
   if(btn.getAttribute("data-page") !== state.page)
     setPage(btn.getAttribute("data-page"), true);
 });
-document.getElementById("teamTabs").addEventListener("click", function(e){
-  var btn = e.target.closest("[data-team-cat]"); if(!btn) return;
-  var key = btn.getAttribute("data-team-cat");
+document.getElementById("teamCatSelect").addEventListener("change", function(e){
+  var key = e.target.value;
   if(key !== state.teamCat){ state.teamCat = key; renderTeams(); }
 });
 /* 編輯隊伍拖拉互換：滑鼠／觸控／觸控筆共用 Pointer Events；
