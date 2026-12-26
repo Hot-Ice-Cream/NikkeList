@@ -234,7 +234,8 @@ table.cmp .sheet-chip{font-size:16px;padding:3px 12px}
 .pill.warn{background:var(--warn-bg);color:var(--warn)}
 .pill.info{background:var(--info-bg);color:var(--info)}
 .pill.none{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
-.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;font-size:15px}
+/* 只限圖鑑格的空狀態；隊伍空位卡也叫 .empty，不能跨整列 */
+.grid>.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 16px;font-size:15px}
 
 /* ---------- 列表模式：一列一隻，欄位對齊好掃描比較 ----------
    評價／角色（小頭像＋名稱）／戰力／突破星星／技能1・2・爆裂等級／
@@ -1020,21 +1021,36 @@ html[lang="en"] .card-skill .lb{width:36px}
 .team-msg{font-size:13px;line-height:1.7;margin:10px 0 0;color:var(--muted)}
 .team-msg.ok{color:var(--good)} .team-msg.err{color:var(--bad)}
 .team-members{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.team-member{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2);
+.team-member{position:relative;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2);
   padding:0;text-align:center;display:flex;flex-direction:column;min-width:0;color:inherit;font:inherit}
 button.team-member{cursor:pointer}
-button.team-member:hover{border-color:var(--accent)}
-button.team-member:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.team-member:hover,.team-member.editable:hover{border-color:var(--accent)}
+button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* 編輯中可拖拉互換：touch-action none 讓觸控拖拉不被頁面捲動搶走 */
+.team-member.editable{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.team-member.editable:active{cursor:grabbing}
+.team-member img{-webkit-user-drag:none}
+.team-member.drag-source{opacity:.35}
+.team-member.drag-over{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.tm-drag-ghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;margin:0;
+  border-color:var(--accent);box-shadow:var(--shadow)}
+/* 編輯時右上角圈起來的減號：點了直接清空該位置 */
+.tm-remove{position:absolute;top:6px;right:6px;z-index:2;width:28px;height:28px;padding:0;
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.7);background:rgba(16,18,21,.78);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;line-height:1;cursor:pointer}
+.tm-remove:hover{background:var(--bad);border-color:#fff}
+.tm-remove:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .team-member.notowned .tm-portrait img{filter:grayscale(.85);opacity:.72}
 .team-member.empty{border-style:dashed;color:var(--muted)}
-.tm-empty-portrait{display:flex;align-items:center;justify-content:center}
+.tm-portrait.tm-empty-portrait{display:flex;align-items:center;justify-content:center}
 .tm-empty-plus{font-size:44px;font-weight:300;line-height:1;color:var(--muted);opacity:.65}
 .tm-portrait{display:block;position:relative;aspect-ratio:231/268;background:var(--panel);overflow:hidden;flex:none}
 .tm-portrait img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
 .tm-portrait .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:var(--muted)}
 .tm-pos{position:absolute;top:6px;left:6px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;
   background:rgba(16,18,21,.78);color:#fff;border-radius:6px;padding:0 7px;line-height:1.5}
-.tm-body{padding:8px 6px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0}
+.tm-body{padding:8px 6px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0;flex:1}
+.team-member.empty .tm-change,.team-member.empty .tm-power{margin-top:auto}
 .tm-name{font-weight:900;font-size:13.5px;line-height:1.35;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-meta{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .tm-meta .tag{font-size:11.5px;padding:1px 7px}
@@ -1117,7 +1133,7 @@ button.team-member:focus-visible{outline:3px solid var(--accent);outline-offset:
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-11</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-12</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -4670,11 +4686,20 @@ function teamMemberHtml(team, slot, name, editing){
                : '<span class="tm-power">'+L("尚未填寫","Not set yet")+'</span>') +
       '</span>';
   }
-  var cls = "team-member" + (ch && !ch.mine.owned ? " notowned" : "") + (ch ? "" : " empty");
-  if(editing)
-    return '<button type="button" class="'+cls+'" data-slot="'+slot+'" data-purpose="'+
-      esc(team.purpose)+'" aria-label="'+
-      esc(L("更換位置 "+(slot+1),"Change slot "+(slot+1)))+'">'+inner+'</button>';
+  var cls = "team-member" + (ch && !ch.mine.owned ? " notowned" : "") + (ch ? "" : " empty") +
+    (editing ? " editable" : "");
+  if(editing){
+    /* 編輯卡用 div（內含減號 button，不能 button 包 button）；
+       點卡片開選角、拖卡片互換、點右上角減號直接清空 */
+    var removeBtn = name
+      ? '<button type="button" class="tm-remove" data-remove-slot="'+slot+'" aria-label="'+
+        esc(L("移除位置 "+(slot+1)+" 的角色","Remove slot "+(slot+1)))+
+        '"><span aria-hidden="true">−</span></button>'
+      : "";
+    return '<div class="'+cls+'" data-slot="'+slot+'" data-purpose="'+
+      esc(team.purpose)+'" tabindex="0" role="button" aria-label="'+
+      esc(L("更換位置 "+(slot+1),"Change slot "+(slot+1)))+'">'+inner+removeBtn+'</div>';
+  }
   if(ch)
     return '<button type="button" class="'+cls+'" data-name="'+esc(ch.name)+
       '" aria-label="'+esc(dispName(ch))+'">'+inner+'</button>';
@@ -4707,8 +4732,8 @@ function teamCardHtml(team){
       names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("") +
     '</div>' +
     (editing ? '<p class="team-msg">'+L(
-      "點位置選角後按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
-      "Tap a slot to pick, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Snapshot columns (limit break, gear, notes) do not update automatically — re-run sync or update them manually.")+'</p>' : "") +
+      "點位置選角、拖卡片到另一位置互換、點右上角減號清空，改完按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；突破、裝備、備註等快照欄位不會自動更新，記得跑同步或手動更新。",
+      "Tap a slot to pick, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Snapshot columns (limit break, gear, notes) do not update automatically — re-run sync or update them manually.")+'</p>' : "") +
     (msg ? '<p class="team-msg '+msg.kind+'" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
     (notes.length
       ? '<details class="team-notes"><summary>'+L("隊員備註","Member notes")+
@@ -4933,7 +4958,101 @@ document.getElementById("teamTabs").addEventListener("click", function(e){
   var key = btn.getAttribute("data-team-cat");
   if(key !== state.teamCat){ state.teamCat = key; renderTeams(); }
 });
+/* 編輯隊伍拖拉互換：滑鼠／觸控／觸控筆共用 Pointer Events；
+   拖過門檻才算拖拉（跟著指標的複製卡＋目標格亮框），放開在另一位置就互換；
+   拖拉後緊接的 click 要擋掉，才不會誤開選角。減號按鈕不啟動拖拉 */
+var teamDrag = null, teamDragSuppressUntil = 0;
+function endTeamDragVisual(){
+  if(!teamDrag) return;
+  if(teamDrag.ghost) teamDrag.ghost.remove();
+  if(teamDrag.card) teamDrag.card.classList.remove("drag-source");
+  if(teamDrag.over) teamDrag.over.classList.remove("drag-over");
+}
+document.getElementById("teamsBody").addEventListener("pointerdown", function(e){
+  if(!state.teamEdit) return;
+  if(e.pointerType === "mouse" && e.button !== 0) return;
+  if(e.target.closest("[data-remove-slot]")) return;
+  var card = e.target.closest("[data-slot]");
+  if(!card) return;
+  teamDrag = {slot:parseInt(card.getAttribute("data-slot"),10),
+    purpose:card.getAttribute("data-purpose"), card:card,
+    x:e.clientX, y:e.clientY, pointerId:e.pointerId,
+    active:false, ghost:null, over:null, dx:0, dy:0};
+});
+window.addEventListener("pointermove", function(e){
+  if(!teamDrag || e.pointerId !== teamDrag.pointerId) return;
+  if(!teamDrag.active){
+    if(Math.hypot(e.clientX-teamDrag.x, e.clientY-teamDrag.y) < 8) return;
+    teamDrag.active = true;
+    var rect = teamDrag.card.getBoundingClientRect();
+    teamDrag.dx = teamDrag.x - rect.left;
+    teamDrag.dy = teamDrag.y - rect.top;
+    var ghost = teamDrag.card.cloneNode(true);
+    ghost.classList.add("tm-drag-ghost");
+    ghost.removeAttribute("data-slot");
+    ghost.removeAttribute("tabindex");
+    ghost.style.width = rect.width+"px";
+    document.body.appendChild(ghost);
+    teamDrag.ghost = ghost;
+    teamDrag.card.classList.add("drag-source");
+  }
+  e.preventDefault();
+  teamDrag.ghost.style.transform = "translate("+
+    (e.clientX-teamDrag.dx)+"px,"+(e.clientY-teamDrag.dy)+"px)";
+  var under = document.elementFromPoint(e.clientX, e.clientY);
+  var over = (under && under.closest) ? under.closest("[data-slot]") : null;
+  if(over && over.getAttribute("data-purpose") !== teamDrag.purpose) over = null;
+  if(teamDrag.over !== over){
+    if(teamDrag.over) teamDrag.over.classList.remove("drag-over");
+    teamDrag.over = over;
+    if(over && parseInt(over.getAttribute("data-slot"),10) !== teamDrag.slot)
+      over.classList.add("drag-over");
+  }
+}, {passive:false});
+window.addEventListener("pointerup", function(e){
+  if(!teamDrag || e.pointerId !== teamDrag.pointerId) return;
+  var drag = teamDrag;
+  if(!drag.active){ teamDrag = null; return; }
+  teamDragSuppressUntil = Date.now() + 400;
+  var over = drag.over;
+  endTeamDragVisual();
+  teamDrag = null;
+  if(over && state.teamEdit && state.teamEdit.purpose === drag.purpose){
+    var to = parseInt(over.getAttribute("data-slot"),10);
+    if(to !== drag.slot){
+      var names = state.teamEdit.names, tmp = names[drag.slot];
+      names[drag.slot] = names[to];
+      names[to] = tmp;
+      renderTeams();
+    }
+  }
+});
+window.addEventListener("pointercancel", function(e){
+  if(!teamDrag || e.pointerId !== teamDrag.pointerId) return;
+  if(teamDrag.active) teamDragSuppressUntil = Date.now() + 400;
+  endTeamDragVisual();
+  teamDrag = null;
+});
+document.getElementById("teamsBody").addEventListener("dragstart", function(e){
+  if(state.teamEdit) e.preventDefault();
+});
+/* 編輯卡是 div：鍵盤 Enter／空白開選角（減號是真 button，不走這裡） */
+document.getElementById("teamsBody").addEventListener("keydown", function(e){
+  if(e.key !== "Enter" && e.key !== " ") return;
+  var card = e.target.closest ? e.target.closest("[data-slot]") : null;
+  if(!card || e.target !== card || !state.teamEdit) return;
+  e.preventDefault();
+  openPicker(card.getAttribute("data-purpose"),
+    parseInt(card.getAttribute("data-slot"),10));
+});
 document.getElementById("teamsBody").addEventListener("click", function(e){
+  if(Date.now() < teamDragSuppressUntil) return;
+  var removeBtn = e.target.closest("[data-remove-slot]");
+  if(removeBtn && state.teamEdit){
+    state.teamEdit.names[parseInt(removeBtn.getAttribute("data-remove-slot"),10)] = "";
+    renderTeams();
+    return;
+  }
   var slotBtn = e.target.closest("[data-slot]");
   if(slotBtn && state.teamEdit){
     openPicker(slotBtn.getAttribute("data-purpose"),
