@@ -451,6 +451,26 @@ table.cmp .split-lines .row .group-tag{font-size:12.5px;padding:2px 9px}
 .recchip b{font-size:16px}
 .recchip.ok{border-color:var(--good);background:var(--good-bg)}
 .recchip.miss{border-color:var(--bad);background:var(--bad-bg)}
+/* 詞條總和：四件裝備同類詞條加總，一種一格，總數值放大、條數小字 */
+.totals-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.totals-head h2{margin-bottom:12px}
+.totals-head .hint{color:var(--muted);font-size:13.5px;font-weight:500}
+.line-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:10px}
+.line-total{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px}
+.line-total.rec-main{border-color:var(--accent)}
+.line-total.rec-sub{border-color:var(--info)}
+.line-total .t-name{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:900}
+.line-total .total-badge{font-size:11px;font-weight:900;padding:1px 6px;border-radius:4px}
+.line-total.rec-main .total-badge{background:var(--accent);color:var(--accent-ink)}
+.line-total.rec-sub .total-badge{background:#0a53a8;color:#ffffff}
+.line-total .t-val{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;
+  font-size:30px;font-weight:700;line-height:1.15;margin-top:3px;white-space:nowrap}
+.line-total .t-count{color:var(--muted);font-size:13px;font-weight:700}
+@media (max-width:560px){
+  .line-totals{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+  .line-total{padding:10px 11px}
+  .line-total .t-val{font-size:26px}
+}
 
 /* skills */
 .skill{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -987,7 +1007,7 @@ html[lang="en"] .card-skill .lb{width:36px}
   </footer>
 </div>
 
-<div class="version-badge" aria-label="網站版本">v2026.12.21-4</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.26-1</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1213,6 +1233,14 @@ var PARTS = [
   {key:"shoe", label:"鞋子", short:"鞋"}
 ];
 var LINE_TYPES = ["優越","命中","彈匣","攻擊","蓄傷","蓄速","爆率","爆傷","防禦"];
+/* 詞條總和區塊用的完整名稱（中／EN），對應上方九種詞條 */
+var LINE_TOTAL_LABELS = {
+  "優越":["優越代碼傷害","Elemental DMG"], "命中":["命中率","Hit Rate"],
+  "彈匣":["最大彈匣","Max Ammo"], "攻擊":["攻擊力","ATK"],
+  "蓄傷":["充能傷害","Charge DMG"], "蓄速":["充能速度","Charge Speed"],
+  "爆率":["爆擊率","Crit Rate"], "爆傷":["爆擊傷害","Crit DMG"],
+  "防禦":["防禦力","DEF"]
+};
 /* 每種詞條 15 個數值階級（照試算表「詞條」分頁下拉選單）：
    第 1~11 階白條、第 12~14 階藍條、第 15 階黑條 */
 var LINE_TIERS = {
@@ -2399,6 +2427,39 @@ function equipHtml(ch){
     }
     if(!recTypes[i.type] || !i.sub) recTypes[i.type] = i.sub ? "sub" : "main";
   });
+  /* 詞條總和：四件裝備所有詞條依種類分別加總，顯示總數值與條數；
+     只列實際出現的種類，順序照 LINE_TYPES（試算表欄位順序），
+     未知種類接在後面照出現順序。推薦主／副詞條沿用下方的主／副標記。 */
+  var totals = {}, totalLineCount = 0;
+  ch.lines.forEach(function(part){ part.forEach(function(l){
+    if(!totals[l.type]) totals[l.type] = {sum:0, count:0, numeric:0};
+    var t = totals[l.type];
+    t.count++; totalLineCount++;
+    var v = parseFloat(String(l.value==null?"":l.value).replace(/[%％,\s]/g,""));
+    if(!isNaN(v)){ t.sum += v; t.numeric++; }
+  }); });
+  var totalTypes = LINE_TYPES.filter(function(t){ return totals[t]; })
+    .concat(Object.keys(totals).filter(function(t){ return LINE_TYPES.indexOf(t) < 0; }));
+  var totalsPanel;
+  if(!totalTypes.length){
+    totalsPanel = '<div class="panel"><h2>'+L("詞條總和","Line Totals")+'</h2>' +
+      '<p class="note">'+L("四件裝備都還沒有詞條。","No lines on any gear piece yet.")+'</p></div>';
+  } else {
+    totalsPanel = '<div class="panel"><div class="totals-head"><h2>'+L("詞條總和","Line Totals")+'</h2>' +
+      '<span class="hint">'+L("四件裝備合計 · 共 "+totalLineCount+" 條",
+        "All 4 gear pieces · "+totalLineCount+(totalLineCount===1?" line":" lines"))+'</span></div>' +
+      '<div class="line-totals">' + totalTypes.map(function(type){
+        var t = totals[type], kind = recTypes[type];
+        var label = LINE_TOTAL_LABELS[type];
+        var name = label ? L(label[0], label[1]) : tr(type);
+        var badge = kind ? '<span class="total-badge">'+(kind==="main"?L("主","Main"):L("副","Sub"))+'</span>' : "";
+        var val = t.numeric ? t.sum.toFixed(2)+"%" : "—";
+        return '<div class="line-total'+(kind?" rec-"+kind:"")+'">' +
+          '<div class="t-name">'+esc(name)+badge+'</div>' +
+          '<div class="t-val">'+esc(val)+'</div>' +
+          '<div class="t-count">'+L(t.count+" 條", t.count+(t.count===1?" line":" lines"))+'</div></div>';
+      }).join("") + '</div></div>';
+  }
   function groupHtml(group, isSub){
     if(group.hide) return "";
     var cls = isSub ? "sub-group" : "main-group";
@@ -2443,7 +2504,7 @@ function equipHtml(ch){
       '<div class="eq">'+L("我的裝備 ","My gear ")+sheetChip(ch.mine.equip[p.key]||"無")+L(" · 推薦 "," · Rec. ")+sheetChip(recEquipText(ch.recEquip[p.key]))+'</div>' +
       '<ul class="lines">'+lis+'</ul></section>';
   }).join("");
-  return head + '<div class="parts">'+parts+'</div>';
+  return totalsPanel + head + '<div class="parts">'+parts+'</div>';
 }
 function skillsHtml(ch){
   var data = SKILLS[ch.name];
