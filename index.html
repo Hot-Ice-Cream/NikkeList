@@ -1090,12 +1090,32 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 .team-notes dd{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.8}
 .picker-search{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;font-size:16px;margin-bottom:12px}
 .picker-search:focus{outline:2px solid var(--accent);border-color:transparent}
-.picker-modal-card{width:min(880px,100%)}
+.picker-modal-card{width:min(880px,100%);display:flex;flex-direction:column;overflow:hidden}
+.picker-modal-card .info-body{overflow-y:auto;min-height:0;padding-top:2px}
+/* 搜尋與多選狀態列固定在彈窗上方，只有角色清單捲動 */
+.picker-tools{padding:16px 18px 0;flex:none}
+.picker-tools .picker-search{margin-bottom:12px}
 .picker-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .picker-card{width:100%}
 .picker-card.picker-current{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .picker-clear-name{color:var(--bad)}
 .picker-none{grid-column:1/-1}
+/* 有空位時的多選：依序點選填入空位，卡上黃圈數字是編號，照編號對應空位順序填入 */
+.picker-multi{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.picker-multi[hidden]{display:none}
+.picker-multi-status{flex:1;font-size:13px;color:var(--muted);line-height:1.6}
+.picker-multi-status b{color:var(--ink)}
+.picker-card.picker-picked{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.picker-order{position:absolute;top:6px;left:6px;z-index:2;min-width:27px;height:27px;padding:0 7px;
+  border-radius:999px;background:var(--accent);color:var(--accent-ink);
+  font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:17px;line-height:1;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.picker-card.picker-inteam{opacity:.45;cursor:default}
+.picker-card.picker-inteam .tm-portrait img{filter:grayscale(.85)}
+.picker-inteam-tag{font-size:12px;font-weight:900;color:var(--muted)}
+@media (max-width:560px){
+  .picker-tools{padding:13px 13px 0}
+}
 @media (max-width:680px){
   .picker-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   /* 手機五卡一列等比例縮放：外框內距收窄把寬度還給卡片，
@@ -1182,7 +1202,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-18</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-19</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1194,8 +1214,14 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 <div class="info-modal" id="pickerModal" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
   <div class="info-card picker-modal-card">
     <div class="info-head"><span class="dia" aria-hidden="true">◆</span><span class="info-title" id="pickerTitle"></span><button type="button" class="info-close" id="pickerClose" aria-label="關閉選角">×</button></div>
-    <div class="info-body">
+    <div class="picker-tools">
       <input class="picker-search" id="pickerSearch" type="search" aria-label="搜尋角色">
+      <div class="picker-multi" id="pickerMulti" hidden>
+        <span class="picker-multi-status" id="pickerMultiStatus" aria-live="polite"></span>
+        <button type="button" class="team-btn primary" id="pickerDone">完成</button>
+      </div>
+    </div>
+    <div class="info-body">
       <div class="picker-list" id="pickerList"></div>
     </div>
   </div>
@@ -4804,11 +4830,11 @@ function teamCardHtml(team){
       names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("") +
     '</div>' +
     (editing ? '<p class="team-msg">'+(team.isNew ? L(
-      "這是新組：點位置選角、拖卡片互換、點右上角減號清空，選好按儲存，會透過 Apps Script 在「陣容」分頁尾端新增五列（A 欄組名、B 欄五人名單）；需要支援新增組的新版 Apps Script，程式碼在「回寫設定」裡，舊版存不進去。按取消會移除這組。只要填名稱就好：C–U 其他欄位會用公式依名稱自動從「已取得」抓，不用跑同步或手動補。",
-      "This is a new group: tap slots to pick, drag to swap, tap the minus to clear, then Save — the Apps Script appends five rows at the end of the 陣容 tab (group name in column A, five names in column B). This needs the updated Apps Script from Write-back settings; the old version cannot create groups. Cancel removes this group. Only the names need filling in: columns C–U are formulas that pull everything else from 已取得 by name, so no sync or manual fill is needed.")
+      "這是新組：點空位會開彈窗依序點選 1~5 隻填入位置 1~5（編號不重排，取消的編號由下一隻補上），點已有角色換單隻、拖卡片互換、點右上角減號清空，選好按儲存，會透過 Apps Script 在「陣容」分頁尾端新增五列（A 欄組名、B 欄五人名單）；需要支援新增組的新版 Apps Script，程式碼在「回寫設定」裡，舊版存不進去。按取消會移除這組。只要填名稱就好：C–U 其他欄位會用公式依名稱自動從「已取得」抓，不用跑同步或手動補。",
+      "This is a new group: tap an empty slot to pick 1–5 characters in order in one dialog, filling slots 1–5 (numbers stay put; the next pick takes a cancelled number). Tap a filled card to change just that one, drag to swap, tap the minus to clear, then Save — the Apps Script appends five rows at the end of the 陣容 tab (group name in column A, five names in column B). This needs the updated Apps Script from Write-back settings; the old version cannot create groups. Cancel removes this group. Only the names need filling in: columns C–U are formulas that pull everything else from 已取得 by name, so no sync or manual fill is needed.")
       : L(
-      "點位置選角、拖卡片到另一位置互換、點右上角減號清空，改完按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；只要填名稱就好，C–U 其他欄位公式會依名稱自動從「已取得」抓，不用跑同步。",
-      "Tap a slot to pick, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Only the names need filling in — columns C–U are formulas that pull everything else from 已取得 by name, so no sync is needed."))+'</p>' : "") +
+      "點空位會開彈窗依序點選填入所有空位（照位置順序，編號不重排，取消的編號由下一隻補上），點已有角色換單隻、拖卡片到另一位置互換、點右上角減號清空，改完按儲存，會透過 Apps Script 改寫「陣容」分頁這一組的 B 欄名稱；只要填名稱就好，C–U 其他欄位公式會依名稱自動從「已取得」抓，不用跑同步。",
+      "Tap an empty slot to pick characters in order in one dialog, filling all empty slots in slot order (numbers stay put; the next pick takes a cancelled number). Tap a filled card to change just that one, drag a card onto another slot to swap, or tap the minus at its top-right to clear it, then Save: the Apps Script rewrites this group's column B names in the 陣容 tab. Only the names need filling in — columns C–U are formulas that pull everything else from 已取得 by name, so no sync is needed."))+'</p>' : "") +
     (msg ? '<p class="team-msg '+msg.kind+'" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
     (notes.length
       ? '<details class="team-notes"><summary>'+L("隊員備註","Member notes")+
@@ -4860,8 +4886,8 @@ function teamAddHtml(){
       esc(L("輸入組名，例如：公會戰","Group name, e.g. Guild raid"))+'"></label>' +
     '<button type="submit" class="team-btn primary">'+L("新增組","Add group")+'</button>' +
     '<p class="team-add-hint">'+L(
-      "新增後直接進入編輯選角，儲存時會在「陣容」分頁尾端新增五列（需支援新增組的新版 Apps Script，見「回寫設定」）。組名含「推圖／主線／異攔／推塔／競技場」會自動歸到對應分類。",
-      "The new group opens in edit mode; saving appends five rows at the end of the 陣容 tab (needs the updated Apps Script in Write-back settings). Names containing 推圖 / 主線 / 異攔 / 推塔 / 競技場 land in that category instead.")+'</p>' +
+      "新增後直接開彈窗依序點選 1~5 隻填入位置 1~5，儲存時會在「陣容」分頁尾端新增五列（需支援新增組的新版 Apps Script，見「回寫設定」）。組名含「推圖／主線／異攔／推塔／競技場」會自動歸到對應分類。",
+      "The new group opens a dialog to pick 1–5 characters in order for slots 1–5; saving appends five rows at the end of the 陣容 tab (needs the updated Apps Script in Write-back settings). Names containing 推圖 / 主線 / 異攔 / 推塔 / 競技場 land in that category instead.")+'</p>' +
     (msg ? '<p class="team-msg err" aria-live="polite">'+esc(L(msg.zh,msg.en))+'</p>' : "") +
     '</form>';
 }
@@ -4890,6 +4916,8 @@ function addTeamGroup(rawName){
     document.querySelectorAll('#teamsBody [data-act="save"]'),
     function(b){ return b.getAttribute("data-purpose")===name; })[0];
   if(saveBtn) saveBtn.scrollIntoView({block:"center"});
+  /* 新組直接開多選彈窗，依序點 1~5 隻填入位置 1~5 */
+  openPicker(name, 0);
 }
 /* ---- 回寫設定（endpoint 寫死；密碼由瀏覽器密碼管理員記住，網站本身不保存） ---- */
 var TEAM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyAYTGEnJKPSN74SeL3NQXq9aflZDc7vedKFeN1finEtdoTGEG0c6Mp-0BnAooxF-E/exec";
@@ -5052,14 +5080,30 @@ function submitTeamSave(password){
       "Send failed. Check the password and connection, or use Copy list and paste manually.");
   });
 }
-/* ---- 選角彈窗 ---- */
+/* ---- 選角彈窗 ----
+   點已有角色：換單隻（原作法）。
+   點空位：多選模式，在同一個彈窗依序點選填入所有空位——
+   編號 1..N 對應空位由小到大的位置順序，卡上黃圈顯示編號；
+   點已選的取消該編號（其他編號不重排），再點新的補上最小的空編號；
+   選滿自動填入關閉，或按「完成」先填入已選的。已在隊伍裡的不能再選。 */
 var pickerCtx = null;
 function openPicker(purpose, slot){
-  pickerCtx = {purpose:purpose, slot:slot};
+  var names = state.teamEdit ? state.teamEdit.names : [];
+  var empties = [];
+  names.forEach(function(n,i){ if(!n) empties.push(i); });
+  var multi = !names[slot] && empties.length > 0;
+  pickerCtx = {purpose:purpose, slot:slot, multi:multi,
+    empties: multi ? empties : [],
+    picked: multi ? empties.map(function(){ return ""; }) : []};
   document.getElementById("pickerTitle").textContent =
-    teamPurposeLabel(purpose) + " · " + L("位置 "+(slot+1), "Slot "+(slot+1));
+    teamPurposeLabel(purpose) + " · " + (multi
+      ? L("依序填入空位 "+empties.map(function(s){ return s+1; }).join("、"),
+          "Fill empty slots "+empties.map(function(s){ return s+1; }).join(", ")+" in order")
+      : L("位置 "+(slot+1), "Slot "+(slot+1)));
   document.getElementById("pickerClose").setAttribute("aria-label",
     L("關閉選角","Close picker"));
+  document.getElementById("pickerMulti").hidden = !multi;
+  updatePickerMultiBar();
   var q = document.getElementById("pickerSearch");
   q.value = "";
   q.placeholder = L("搜尋名稱、暱稱或英文名","Search name, nickname, or English name");
@@ -5071,6 +5115,54 @@ function openPicker(purpose, slot){
 function closePicker(){
   document.getElementById("pickerModal").hidden = true;
   pickerCtx = null;
+}
+function pickerPickedCount(){
+  return pickerCtx ? pickerCtx.picked.filter(Boolean).length : 0;
+}
+function updatePickerMultiBar(){
+  if(!pickerCtx || !pickerCtx.multi) return;
+  var n = pickerPickedCount(), total = pickerCtx.empties.length;
+  var positions = pickerCtx.empties.map(function(s){ return s+1; }).join("、");
+  document.getElementById("pickerMultiStatus").innerHTML = L(
+    "照編號順序填入空位（位置 "+positions+"），已選 <b>"+n+"／"+total+
+      "</b> 隻；再點一次已選的可以取消（編號不重排，新選的補空編號），選滿自動完成。",
+    "Picks fill the empty slots in number order (slots "+
+      pickerCtx.empties.map(function(s){ return s+1; }).join(", ")+
+      "). Selected <b>"+n+" / "+total+"</b>; tap a selected card again to cancel "+
+      "(numbers stay put, the next pick takes the freed number). Filling all slots finishes automatically.");
+  var done = document.getElementById("pickerDone");
+  done.textContent = L("完成","Done") + (n ? "（"+n+"）" : "");
+  done.disabled = !n;
+}
+/* 多選點選後就地更新卡片編號，不重繪清單（捲動位置與焦點不跳掉） */
+function refreshPickerPicked(){
+  if(!pickerCtx || !pickerCtx.multi) return;
+  Array.prototype.forEach.call(
+    document.querySelectorAll("#pickerList [data-pick]"), function(btn){
+      var idx = pickerCtx.picked.indexOf(btn.getAttribute("data-pick"));
+      btn.classList.toggle("picker-picked", idx >= 0);
+      btn.setAttribute("aria-pressed", String(idx >= 0));
+      var badge = btn.querySelector(".picker-order");
+      if(idx >= 0){
+        if(!badge){
+          badge = document.createElement("span");
+          badge.className = "picker-order";
+          badge.setAttribute("aria-hidden","true");
+          btn.appendChild(badge);
+        }
+        badge.textContent = idx + 1;
+      }else if(badge){
+        badge.remove();
+      }
+    });
+}
+function finishPickerMulti(){
+  if(!pickerCtx || !pickerCtx.multi || !state.teamEdit) return;
+  pickerCtx.picked.forEach(function(name, i){
+    if(name) state.teamEdit.names[pickerCtx.empties[i]] = name;
+  });
+  closePicker();
+  renderTeams();
 }
 function renderPickerList(q){
   q = String(q||"").trim().toLowerCase();
@@ -5087,18 +5179,32 @@ function renderPickerList(q){
   }).slice(0,80);
   var curName = (pickerCtx && state.teamEdit)
     ? state.teamEdit.names[pickerCtx.slot] : "";
+  var multi = !!(pickerCtx && pickerCtx.multi);
+  var teamNamesNow = state.teamEdit ? state.teamEdit.names : [];
   document.getElementById("pickerList").innerHTML =
+    (multi ? "" :
     '<button type="button" class="team-member empty picker-card" data-pick="">' +
       '<span class="tm-portrait tm-empty-portrait">' +
       '<span class="tm-empty-plus" aria-hidden="true">×</span></span>' +
       '<span class="tm-body"><span class="tm-name picker-clear-name">'+
-      L("清空這個位置","Clear this slot")+'</span></span></button>' +
+      L("清空這個位置","Clear this slot")+'</span></span></button>') +
     list.map(function(c){
       var bs = BURST_SHORT[c.burst] || c.burst;
+      var pickIdx = multi ? pickerCtx.picked.indexOf(c.name) : -1;
+      var inTeam = multi && pickIdx < 0 && teamNamesNow.indexOf(c.name) >= 0;
       return '<button type="button" class="team-member picker-card'+
         (c.mine.owned ? "" : " notowned")+
-        (c.name===curName ? " picker-current" : "")+
-        '" data-pick="'+esc(c.name)+'" aria-label="'+esc(dispName(c))+'">' +
+        (!multi && c.name===curName ? " picker-current" : "")+
+        (pickIdx >= 0 ? " picker-picked" : "")+
+        (inTeam ? " picker-inteam" : "")+
+        '" data-pick="'+esc(c.name)+'"'+
+        (multi ? ' aria-pressed="'+String(pickIdx >= 0)+'"' : "")+
+        (inTeam ? " disabled" : "")+
+        ' aria-label="'+esc(dispName(c)+
+          (inTeam ? L("（已在隊伍）"," (already in team)") : ""))+'">' +
+        (pickIdx >= 0
+          ? '<span class="picker-order" aria-hidden="true">'+(pickIdx+1)+'</span>'
+          : "") +
         '<span class="tm-portrait">' +
         (displayImg(c)
           ? '<img src="'+esc(displayImg(c))+'"'+(c.costumeImg && c.img ? ' data-fallback="'+esc(c.img)+'"' : "")+
@@ -5114,6 +5220,9 @@ function renderPickerList(q){
         '</span>' +
         (c.mine.power!=null
           ? '<span class="tm-power">'+L("戰力","CP")+'<b>'+fmtPower(c.mine.power)+'</b></span>'
+          : "") +
+        (inTeam
+          ? '<span class="picker-inteam-tag">'+L("已在隊伍","In team")+'</span>'
           : "") +
         '</span></button>';
     }).join("") +
@@ -5251,6 +5360,9 @@ document.getElementById("teamsBody").addEventListener("click", function(e){
         names: team.members.map(function(m){ return m.name; })};
       delete state.teamMsg[purpose];
       renderTeams();
+      /* 整隊沒角色：直接開多選彈窗依序點 1~5 隻 */
+      if(state.teamEdit.names.every(function(n){ return !n; }))
+        openPicker(purpose, 0);
     }else if(act==="cancel"){
       state.teamEdit = null;
       if(team.isNew){
@@ -5285,11 +5397,29 @@ document.getElementById("pickerSearch").addEventListener("input", function(e){
 });
 document.getElementById("pickerList").addEventListener("click", function(e){
   var btn = e.target.closest("[data-pick]");
-  if(!btn || !pickerCtx || !state.teamEdit) return;
-  state.teamEdit.names[pickerCtx.slot] = btn.getAttribute("data-pick");
-  closePicker();
-  renderTeams();
+  if(!btn || btn.disabled || !pickerCtx || !state.teamEdit) return;
+  var name = btn.getAttribute("data-pick");
+  if(!pickerCtx.multi){
+    state.teamEdit.names[pickerCtx.slot] = name;
+    closePicker();
+    renderTeams();
+    return;
+  }
+  if(!name) return;
+  var idx = pickerCtx.picked.indexOf(name);
+  if(idx >= 0){
+    /* 取消只空出這個編號，其他編號不重排 */
+    pickerCtx.picked[idx] = "";
+  }else{
+    var free = pickerCtx.picked.indexOf("");
+    if(free < 0) return;
+    pickerCtx.picked[free] = name;
+  }
+  refreshPickerPicked();
+  updatePickerMultiBar();
+  if(pickerPickedCount() === pickerCtx.empties.length) finishPickerMulti();
 });
+document.getElementById("pickerDone").addEventListener("click", finishPickerMulti);
 document.getElementById("pickerClose").addEventListener("click", closePicker);
 document.getElementById("pickerModal").addEventListener("click", function(e){
   if(e.target.id==="pickerModal") closePicker();
