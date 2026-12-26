@@ -1182,7 +1182,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-15</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-16</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -4920,9 +4920,11 @@ var APPS_SCRIPT_CODE = [
   '    }',
   '    var created = false;',
   '    if (!row) {',
-  '      // 找不到用途：在尾端新增一組（空一列＋五列）',
+  '      // 找不到用途：在尾端新增一組（空一列＋五列，A 欄五格合併垂直置中）',
   '      row = lastPurposeRow > 1 ? lastPurposeRow + 6 : 2;',
   '      sheet.getRange(row, 1).setValue(purpose);',
+  '      sheet.getRange(row, 1, 5, 1).merge()',
+  '        .setVerticalAlignment("middle");',
   '      created = true;',
   '    }',
   '    for (var k = 0; k < 5; k++)',
@@ -4946,8 +4948,8 @@ function renderTeamSettings(){
   document.getElementById("tsCopyCode").textContent =
     L("複製 Apps Script 程式碼","Copy Apps Script code");
   document.getElementById("tsHelp").textContent = L(
-    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份（新版支援「其他」分類新增組：找不到用途時在「陣容」尾端新增五列）。若試算表端還是舊版，請複製新版貼上並重新部署（管理部署作業→新版本），新增組才存得進去。",
-    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup (the updated version supports adding groups from the Other tab: an unknown purpose is appended as five new rows at the end of 陣容). If the spreadsheet still runs the old version, paste this code in and redeploy (Manage deployments → New version) so new groups can be saved.");
+    "回寫網址已寫入網站；每次儲存隊伍時會跳出彈窗輸入密碼，可讓 Chrome／Google 密碼管理員記住並在下次自動填入，網站本身不保存密碼。也可以在編輯頁用「複製名單」手動貼回「陣容」分頁 B 欄。下方程式碼是試算表端 Apps Script 備份（新版支援「其他」分類新增組：找不到用途時在「陣容」尾端新增五列，並自動把 A 欄標題五格合併、垂直置中）。若試算表端還是舊版，請複製新版貼上並重新部署（管理部署作業→新版本），新增組才存得進去、也會自動合併。",
+    "The write-back URL is built into this page. Saving a team pops up a password prompt; Chrome / Google Password Manager can remember the password and autofill it next time, while the site itself does not store it. You can also use Copy list in edit mode and paste into column B of the 陣容 tab manually. The code below is the spreadsheet-side Apps Script backup (the updated version supports adding groups from the Other tab: an unknown purpose is appended as five new rows at the end of 陣容, with the column A title merged across the five rows and vertically centered). If the spreadsheet still runs the old version, paste this code in and redeploy (Manage deployments → New version) so new groups can be saved and auto-merged.");
   document.getElementById("tsCode").textContent = APPS_SCRIPT_CODE;
 }
 function openTeamSettings(){
