@@ -885,6 +885,12 @@ table.cmp .skillbar-wrap{padding-top:8px}
   padding:18px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   background:rgba(10,12,15,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .info-modal[hidden]{display:none}
+/* 移除確認彈窗層級高於密碼彈窗，確認前不會被密碼彈窗蓋住 */
+#rmModal{z-index:80}
+.rm-detail{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;display:grid;gap:6px}
+.rm-detail .rm-row{display:flex;gap:10px;align-items:baseline;min-width:0}
+.rm-detail .rm-k{flex:none;font-size:12px;font-weight:700;color:var(--muted)}
+.rm-detail .rm-v{font-size:15.5px;font-weight:900;color:var(--ink);overflow-wrap:anywhere}
 .info-card{width:min(560px,100%);max-height:100%;overflow-y:auto;border-radius:14px;
   background:var(--panel);color:var(--ink);box-shadow:0 24px 64px rgba(0,0,0,.45);
   animation:info-pop .22s var(--ease)}
@@ -1165,6 +1171,17 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 .team-member.empty{border-style:dashed;color:var(--muted)}
 .tm-portrait.tm-empty-portrait{display:flex;align-items:center;justify-content:center}
 .tm-empty-plus{font-size:44px;font-weight:300;line-height:1;color:var(--muted);opacity:.65}
+/* 非編輯狀態的空位整格（含 +）可點，直接進編輯選角 */
+button.team-member.empty-add:hover .tm-empty-plus,button.team-member.empty-add:focus-visible .tm-empty-plus{color:var(--accent);opacity:1}
+/* 全空隊伍：不排五格小空位，改一個整寬大欄位，中央大 + 可點進選角 */
+.team-all-empty{grid-column:1/-1;width:100%;min-height:148px;border:1.5px dashed var(--line);border-radius:12px;
+  background:var(--panel2);color:var(--muted);font:inherit;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px 12px}
+.team-all-empty:hover,.team-all-empty:focus-visible{border-color:var(--accent)}
+.team-all-empty:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.team-all-empty .tm-empty-plus{font-size:64px}
+.team-all-empty:hover .tm-empty-plus,.team-all-empty:focus-visible .tm-empty-plus{color:var(--accent);opacity:1}
+.team-all-empty .tae-label{font-size:13px;font-weight:900;color:var(--info)}
 .tm-portrait{display:block;position:relative;aspect-ratio:231/268;background:var(--panel);overflow:hidden;flex:none}
 .tm-portrait img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
 .tm-portrait .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:var(--muted)}
@@ -1337,7 +1354,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-30</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-31</div>
 
 <div class="info-modal" id="bossModal" hidden>
   <div class="boss-pop" role="dialog" aria-modal="true" aria-labelledby="bossModalName" id="bossModalCard"></div>
@@ -1401,10 +1418,14 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
   <div class="info-card">
     <div class="info-head"><span class="dia" aria-hidden="true">◆</span><span class="info-title" id="rmTitle">移除組別</span><button type="button" class="info-close" id="rmClose" aria-label="取消移除">×</button></div>
     <div class="info-body ts-body">
+      <div class="rm-detail">
+        <div class="rm-row"><span class="rm-k" id="rmNameLabel">組別名稱</span><span class="rm-v" id="rmName"></span></div>
+        <div class="rm-row"><span class="rm-k" id="rmCatLabel">分類</span><span class="rm-v" id="rmCat"></span></div>
+      </div>
       <p id="rmHelp"></p>
       <div class="ts-row"><span class="sp"></span>
         <button type="button" class="team-btn" id="rmCancel">取消</button>
-        <button type="button" class="team-btn danger-solid" id="rmConfirm">移除組別</button>
+        <button type="button" class="team-btn danger-solid" id="rmConfirm">確定移除</button>
       </div>
     </div>
   </div>
@@ -4993,6 +5014,10 @@ function teamPurposeLabel(purpose){
   if(solo) return L(solo.code+solo.no, tr(solo.code)+" "+solo.no);
   return teamCatOf(p)==="tower" ? p.replace(/推塔/g,"").trim() || p : p;
 }
+function teamCategoryLabel(purpose){
+  var cat = TEAM_CATS.filter(function(c){ return c.key===teamCatOf(purpose); })[0];
+  return cat ? L(cat.zh, cat.en) : L("其他","Other");
+}
 function teamNames(team){
   if(state.teamEdit && state.teamEdit.purpose===team.purpose)
     return state.teamEdit.names;
@@ -5082,7 +5107,7 @@ function teamMemberHtml(team, slot, name, editing){
       '<span class="tm-pos">'+(slot+1)+'</span>' +
       '<span class="tm-empty-plus" aria-hidden="true">+</span></span>' +
       '<span class="tm-body">' + mqHtml("tm-name", name || L("空位","Empty")) +
-      (editing ? '<span class="tm-change">'+L("點按選角","Tap to pick")+'</span>'
+      (editing || !name ? '<span class="tm-change">'+L("點按選角","Tap to pick")+'</span>'
                : '<span class="tm-power">'+L("尚未填寫","Not set yet")+'</span>') +
       '</span>';
   }
@@ -5107,6 +5132,13 @@ function teamMemberHtml(team, slot, name, editing){
     return '<button type="button" class="'+cls+'" data-name="'+esc(ch.name)+
       '" aria-label="'+esc(dispName(ch)+(desc ? "（"+desc+"）" : "")+
         (!ch.mine.owned ? L("（未取得）"," (not owned)") : ""))+'">'+inner+'</button>';
+  }
+  if(!name){
+    /* 空位（含 +）整格可點：不用先按「編輯隊伍」，直接進該組編輯並開選角 */
+    return '<button type="button" class="'+cls+' empty-add" data-empty-slot="'+slot+
+      '" data-purpose="'+esc(team.purpose)+'" aria-label="'+
+      esc(L("位置 "+(slot+1)+" 空位，點按選角","Empty slot "+(slot+1)+", tap to pick"))+
+      '">'+inner+'</button>';
   }
   return '<div class="'+cls+'">'+inner+'</div>';
 }
@@ -5162,7 +5194,13 @@ function teamCardHtml(team, sub, opts){
           : '<button type="button" class="team-btn danger" data-act="remove" data-purpose="'+esc(team.purpose)+'">'+L("移除組別","Remove group")+'</button>')) +
     '</div>' +
     '<div class="team-members">' +
-      names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("") +
+      (names.every(function(n){ return !n; })
+        ? '<button type="button" class="team-all-empty" data-empty-slot="0" data-purpose="'+
+          esc(team.purpose)+'" aria-label="'+
+          esc(L("這隊全空，點按選角","This team is empty, tap to pick characters"))+'">' +
+          '<span class="tm-empty-plus" aria-hidden="true">+</span>' +
+          '<span class="tae-label">'+L("尚無角色，點按選角","No characters yet — tap to pick")+'</span></button>'
+        : names.map(function(n,i){ return teamMemberHtml(team,i,n,editing); }).join("")) +
     '</div>' +
     (editing ? '<p class="team-msg">'+((team.soloPreset && team.isNew) ? L(
       "這隊還沒存進「陣容」分頁：點空位會開彈窗依序點選 1~5 隻填入位置 1~5（編號不重排，取消的編號由下一隻補上），點已有角色換單隻、拖卡片互換、點右上角減號清空，選好按儲存，會透過 Apps Script 在「陣容」分頁尾端新增這一組（A 欄「"+team.purpose+"」、B 欄五人名單）；需要支援新增組的新版 Apps Script，程式碼在「回寫設定」裡。按取消只是放棄這次編輯，這隊的位置會保留。只要填名稱就好：C–U 其他欄位會用公式依名稱自動從「已取得」抓，不用跑同步或手動補。",
@@ -5938,21 +5976,31 @@ function deleteTeam(team){
    還沒存進試算表的新組確認後直接在本機移除，不用密碼 */
 var pendingRemove = null;
 function askRemoveTeam(team){
+  /* 先把密碼彈窗收起來：移除一定要先經過這個確認彈窗，
+     密碼彈窗不能蓋住或跳過確認；取消就什麼都不做 */
+  document.getElementById("pwModal").hidden = true;
+  pendingSave = null;
   pendingRemove = team;
   document.getElementById("rmTitle").textContent =
     L("移除組別","Remove group");
   document.getElementById("rmClose").setAttribute("aria-label",
     L("取消移除","Cancel removal"));
+  document.getElementById("rmNameLabel").textContent =
+    L("組別名稱","Group name");
+  document.getElementById("rmName").textContent = teamPurposeLabel(team.purpose);
+  document.getElementById("rmCatLabel").textContent =
+    L("分類","Category");
+  document.getElementById("rmCat").textContent = teamCategoryLabel(team.purpose);
   document.getElementById("rmHelp").textContent = (team.isNew && !team.unconfirmed)
-    ? L("「"+teamPurposeLabel(team.purpose)+"」還沒存進試算表，移除只是拿掉這一組，不會動到「陣容」分頁。確定要移除嗎？",
-        "“"+teamPurposeLabel(team.purpose)+"” is not in the sheet yet; removing only drops this group here and does not touch the 陣容 tab. Remove it?")
-    : L("確定要移除「"+teamPurposeLabel(team.purpose)+"」嗎？確認後會跳出密碼彈窗，送出後 Apps Script 會刪掉「陣容」分頁這一組的五列（連同後面的空列），刪掉就救不回來。"+
+    ? L("「"+teamPurposeLabel(team.purpose)+"」（"+teamCategoryLabel(team.purpose)+"）還沒存進試算表，移除只是拿掉這一組，不會動到「陣容」分頁。確定要移除嗎？按取消就什麼都不做。",
+        "\u201c"+teamPurposeLabel(team.purpose)+"\u201d ("+teamCategoryLabel(team.purpose)+") is not in the sheet yet; removing only drops this group here and does not touch the 陣容 tab. Remove it? Cancel does nothing.")
+    : L("確定要移除「"+teamPurposeLabel(team.purpose)+"」（"+teamCategoryLabel(team.purpose)+"）嗎？按「確定移除」後才會跳出密碼彈窗，送出後 Apps Script 會刪掉「陣容」分頁這一組的五列（連同後面的空列），刪掉就救不回來。按取消就什麼都不做。"+
         (team.soloPreset ? "這是單人突襲固定隊位，移除後會回到空隊位。" : ""),
-        "Remove “"+teamPurposeLabel(team.purpose)+"”? A password prompt follows; once sent, the Apps Script deletes this group's five rows in the 陣容 tab (plus the blank separator) and it cannot be undone."+
+        "Remove \u201c"+teamPurposeLabel(team.purpose)+"\u201d ("+teamCategoryLabel(team.purpose)+")? The password prompt only appears after you confirm; once sent, the Apps Script deletes this group's five rows in the 陣容 tab (plus the blank separator) and it cannot be undone. Cancel does nothing."+
         (team.soloPreset ? " This is a fixed Solo Raid slot, so it returns to an empty slot." : ""));
   document.getElementById("rmCancel").textContent = L("取消","Cancel");
   document.getElementById("rmConfirm").textContent =
-    L("移除組別","Remove group");
+    L("確定移除","Confirm removal");
   document.getElementById("rmModal").hidden = false;
   document.getElementById("rmCancel").focus({preventScroll:true});
 }
@@ -6322,6 +6370,18 @@ document.getElementById("teamsBody").addEventListener("keydown", function(e){
   openPicker(card.getAttribute("data-purpose"),
     parseInt(card.getAttribute("data-slot"),10));
 });
+/* 進編輯：編輯隊伍按鈕與空位 + 共用。slot 有給（點空位／全空大欄位）
+   就直接開選角彈窗（多空位照多選邏輯）；沒給且整隊全空也直接開多選 */
+function startTeamEdit(team, slot){
+  state.teamEdit = {purpose:team.purpose,
+    names: team.members.map(function(m){ return m.name; })};
+  delete state.teamMsg[team.purpose];
+  renderTeams();
+  if(slot != null)
+    openPicker(team.purpose, slot);
+  else if(state.teamEdit.names.every(function(n){ return !n; }))
+    openPicker(team.purpose, 0);
+}
 document.getElementById("teamsBody").addEventListener("click", function(e){
   var openBoss = e.target.closest("[data-open-boss]");
   if(openBoss){
@@ -6341,6 +6401,18 @@ document.getElementById("teamsBody").addEventListener("click", function(e){
     renderTeams();
     return;
   }
+  var emptyBtn = e.target.closest("[data-empty-slot]");
+  if(emptyBtn){
+    var ePurpose = emptyBtn.getAttribute("data-purpose");
+    var eSlot = parseInt(emptyBtn.getAttribute("data-empty-slot"),10) || 0;
+    if(state.teamEdit && state.teamEdit.purpose === ePurpose){
+      openPicker(ePurpose, eSlot);
+    }else{
+      var eTeam = (state.teams||[]).filter(function(t){ return t.purpose===ePurpose; })[0];
+      if(eTeam) startTeamEdit(eTeam, eSlot);
+    }
+    return;
+  }
   var slotBtn = e.target.closest("[data-slot]");
   if(slotBtn && state.teamEdit){
     openPicker(slotBtn.getAttribute("data-purpose"),
@@ -6356,13 +6428,7 @@ document.getElementById("teamsBody").addEventListener("click", function(e){
     if(act==="remove"){
       askRemoveTeam(team);
     }else if(act==="edit"){
-      state.teamEdit = {purpose:purpose,
-        names: team.members.map(function(m){ return m.name; })};
-      delete state.teamMsg[purpose];
-      renderTeams();
-      /* 整隊沒角色：直接開多選彈窗依序點 1~5 隻 */
-      if(state.teamEdit.names.every(function(n){ return !n; }))
-        openPicker(purpose, 0);
+      startTeamEdit(team, null);
     }else if(act==="cancel"){
       state.teamEdit = null;
       if(team.isNew && !team.soloPreset){
