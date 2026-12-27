@@ -978,11 +978,17 @@ html[lang="en"] .card-skill .lb{width:36px}
 
 /* ---------- 隊伍頁 ---------- */
 .pagenav{display:inline-flex;border:1px solid #4a5058;border-radius:8px;overflow:hidden;flex:none}
-.pagenav button{background:transparent;border:none;color:#c8ccd2;min-height:36px;padding:4px 14px;font-size:13.5px;font-weight:700}
+.pagenav button{background:transparent;border:none;color:#c8ccd2;min-height:36px;padding:4px 14px;font-size:13.5px;font-weight:700;
+  transition:background-color .25s var(--ease),color .25s var(--ease)}
 .pagenav button+button{border-left:1px solid #4a5058}
 .pagenav button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .pagenav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .teams{padding:16px 0 6px}
+/* 圖鑑↔隊伍切換平滑動畫：往隊伍右滑入、回圖鑑左滑入（reduced-motion 由全站規則關閉） */
+@keyframes page-in-r{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes page-in-l{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.page-enter-r{animation:page-in-r .34s var(--ease) both}
+.page-enter-l{animation:page-in-l .34s var(--ease) both}
 .team-settings-bar{display:flex;justify-content:flex-end;margin-bottom:2px}
 .ts-body .ts-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
 .ts-body .ts-row .sp{flex:1}
@@ -1049,7 +1055,31 @@ html[lang="en"] .card-skill .lb{width:36px}
   color:var(--muted);font-size:16px;font-weight:600}
 .team-coded{margin-bottom:12px}
 .team-coded-title{display:flex;align-items:center;gap:9px;margin:0 0 10px;
-  font-size:18px;font-weight:900;line-height:1.35}
+  font-size:18px;font-weight:900;line-height:1.35;flex-wrap:wrap}
+/* Boss 屬性／弱點提示：標題旁代碼 icon 膠囊，弱點膠囊邊框用代碼色 */
+.boss-codes{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.boss-code{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;
+  color:var(--muted);background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:2px 9px 2px 6px;line-height:1.5;white-space:nowrap}
+.boss-code img{width:20px;height:16px;object-fit:contain}
+.boss-code.weak{color:var(--ink);border-color:var(--code-bar)}
+/* Boss 攻擊說明：標題下可展開，收起只佔一行 */
+.boss-info{margin:-4px 0 10px 14px}
+.boss-info summary{cursor:pointer;list-style:none;min-height:36px;display:flex;
+  align-items:center;gap:6px;font-size:13.5px;font-weight:800;color:var(--muted);width:fit-content}
+.boss-info summary::-webkit-details-marker{display:none}
+.boss-info summary::after{content:"▾";font-size:12px;transition:transform .25s var(--ease)}
+.boss-info[open] summary::after{transform:rotate(180deg)}
+.boss-info summary:hover{color:var(--ink)}
+.boss-info summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+@keyframes boss-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.boss-info[open] .boss-info-body{animation:boss-in .28s var(--ease) both}
+.boss-info-body{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:10px 14px 10px 12px;margin:2px 0 4px}
+.boss-info-body ul{margin:0;padding-left:18px}
+.boss-info-body li{font-size:13.5px;line-height:1.75;color:var(--muted)}
+.boss-info-body li+li{margin-top:4px}
+.boss-src{font-size:12.5px;margin:8px 0 0;color:var(--muted)}
 .team-coded-title::before{content:"";width:5px;height:22px;flex:none;
   background:var(--code-bar);border-radius:3px}
 .team-card.team-coded-card{border:1.5px solid var(--code-bar);margin-bottom:0}
@@ -1270,7 +1300,7 @@ button.team-member:focus-visible,.team-member.editable:focus-visible{outline:3px
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-24</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-25</div>
 
 <div class="info-modal" id="infoModal" hidden role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="info-card">
@@ -1593,7 +1623,7 @@ var SHEET_COLORS = {
   "III":["#ffcfc9","#b10202"],
   /* 代碼 */
   "燃燒":["#ffcfc9","#b10202"], "水冷":["#bfe1f6","#0a53a8"], "風壓":["#d4edbc","#11734b"],
-  "電擊":["#e6cff2","#5a3286"], "鐵甲":["#ffe5a0","#473821"],
+  "電擊":["#f6c6ef","#7c145f"], "鐵甲":["#ffe5a0","#473821"],
   /* 槍種（使用者指定色：步槍藍＝標準主力、衝鋒槍綠＝輕快、霰彈槍粉紅＝近距離爆發、
      狙擊步槍紫＝精準、機槍橘＝重火力、發射器黃＝爆炸） */
   "步槍":["#bfe1f6","#0a53a8"], "衝鋒槍":["#d4edbc","#11734b"], "霰彈槍":["#ffcfc9","#b10202"],
@@ -4869,9 +4899,17 @@ function parseTeams(rows){
   return teams;
 }
 function setPage(page, push){
+  var changed = state.page !== page;
   state.page = page;
   document.getElementById("catalogPage").hidden = page !== "catalog";
   document.getElementById("teamsPage").hidden = page !== "teams";
+  if(changed){
+    /* 圖鑑↔隊伍平滑切換：新頁面依方向滑入（初次載入 changed 為 false 不播） */
+    var el = document.getElementById(page === "teams" ? "teamsPage" : "catalogPage");
+    el.classList.remove("page-enter-r", "page-enter-l");
+    void el.offsetWidth;
+    el.classList.add(page === "teams" ? "page-enter-r" : "page-enter-l");
+  }
   Array.prototype.forEach.call(
     document.querySelectorAll("#pageNav [data-page]"), function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-page")===page));
@@ -5186,12 +5224,113 @@ function soloCardsHtml(groups){
 /* 代碼色外標題：標題在卡片外面，豎條與卡片邊框用代碼鮮明色
    （同競技場黃豎條樣式，豎條換代碼色；鐵甲就是黃色） */
 var CODE_BAR_COLORS = {"燃燒":"#e5484d","水冷":"#2f7fd0","風壓":"#3aa655",
-  "電擊":"#8b5cf6","鐵甲":"#f5c400"};
-function codedTeamHtml(team, code, titleHtml){
+  "電擊":"#d81fc0","鐵甲":"#f5c400"};
+/* Boss 屬性／弱點提示＋攻擊說明（可展開）：異攔五隻照 nikke.gg 異常個體
+   攔截戰攻略整理（屬性／弱點／剋制與招式），主線代碼 Boss 依弱點代碼
+   推屬性與剋制、寫通用打法（實際招式依該章 Boss 不同）。code 參數是
+   弱點代碼（帶哪個代碼的隊伍），豎條與邊框照弱點代碼上色。 */
+var ANOMALY_BOSS_INFO = {
+  "鏡像容器":{element:"水冷", weak:"電擊", avoid:"燃燒",
+    src:"https://nikke.gg/anomaly-interception-mirror-container/",
+    zh:["玻璃鞋：左右召喚複製玻璃鞋、對最高攻擊者射雷射；鞋只能被打一下，要一發打碎（狙擊全蓄力等），打不碎雷射很痛。",
+        "全體玻璃鞋＋護盾：護盾期間只有電擊代碼能造成傷害，電擊阻止圈（2圈）必須打掉。",
+        "和諧方塊衝擊波靠特殊阻止（依序4圈）停下，失敗全體受傷；水晶針可攔截，機槍與雷射鎖最高攻擊者，用護盾／治療保主C。",
+        "避免帶燃燒代碼：水冷 Boss 對燃燒妮姬傷害大幅提高，異攔階級越高越痛。"],
+    en:["Glass slippers spawn on either side and laser your highest-ATK Nikke; each slipper can only be hit once, so break it in one shot (e.g. a fully charged sniper).",
+        "Full slipper attack raises a barrier: only Electric-code Nikkes can deal damage, and the 2 Electric interruption circles must be cleared.",
+        "Stop the Harmony Cube shockwave with the sequential 4-circle special interruption or the whole team takes damage; crystal needles can be intercepted, and its MG/lasers focus your highest-ATK Nikke.",
+        "Avoid Fire-code Nikkes: this Water boss deals greatly increased damage to them, scaling with stage."]},
+  "茵狄維利亞":{element:"風壓", weak:"燃燒", avoid:"鐵甲",
+    src:"https://nikke.gg/anomaly-interception-indivilia/",
+    zh:["鉗子／尾巴雷射：身體、雙鉗與尾巴射單體雷射且不能嘲諷；鉗子與尾巴可破壞，優先清掉，穿透好打。",
+        "召喚飛行萊徹：不會被自動瞄準、自爆打單體，要手動清掉（或靠皇冠自動索敵）。",
+        "尾巴橫掃＋護盾：護盾期間只有燃燒代碼能造成傷害，燃燒阻止圈（倒T形4圈）必須打掉；另有全體雷射、穿掩體頭槌，針飛彈可攔截。",
+        "會自我強化、一段時間免疫弱化；避免帶鐵甲代碼（風壓剋鐵甲）。"],
+    en:["Pincer/tail lasers hit a single Nikke and cannot be taunted; the pincers and tail can be destroyed, so clear them first (pierce helps).",
+        "Summoned flying Raptures cannot be auto-targeted and self-destruct on one Nikke; clear them manually or with Crown's auto-targeting.",
+        "Tail whip raises a barrier: only Fire-code Nikkes can deal damage, and the inverted-T 4 Fire circles must be cleared; also watch team lasers, the cover-piercing headbutt, and interceptable needle missiles.",
+        "It buffs itself with debuff immunity for a while; avoid Iron-code Nikkes (Wind beats Iron)."]},
+  "過激派":{element:"電擊", weak:"鐵甲", avoid:"水冷",
+    src:"https://nikke.gg/anomaly-interception-ultra/",
+    zh:["毒囊：兩側毒囊要持續打掉；沒打掉會連續噴毒投射物、疊持續傷害直到打掉為止，基本滅隊。",
+        "震地衝擊波＋毒殼：衝擊波全體大傷並暈眩，緊接毒殼全體持續傷害；掩體／護盾可擋，護盾吃衝擊波、躲掩體等毒殼，掩體修復很重要。",
+        "毒塵護盾：護盾期間只有鐵甲代碼能造成傷害，鐵甲阻止圈（三角3圈）必須打掉；特殊阻止只打十字中央圈，失敗全體重傷。",
+        "核心會反覆再生，看到就打；避免帶水冷代碼（電擊剋水冷）。"],
+    en:["Keep destroying both poison chambers; if left up they rain poison projectiles with stacking DoT until destroyed, which usually wipes the team.",
+        "Ground-smash shockwave deals heavy team damage and stuns, followed by toxic shells with team DoT; cover/shields negate both, so shield the shockwave and cover through the shells.",
+        "Toxic-dust barrier: only Iron-code Nikkes can deal damage, and the triangular 3 Iron circles must be cleared; in the cross special interruption only the center circle matters.",
+        "Its core keeps respawning, so break it whenever it appears; avoid Water-code Nikkes (Electric beats Water)."]},
+  "死神":{element:"燃燒", weak:"水冷", avoid:"風壓",
+    src:"https://nikke.gg/anomaly-interception-harvester/",
+    zh:["頭部擋核心：開場核心被頭部擋住，自動瞄準不打頭，要手動打碎頭部才露核心。",
+        "全程召喚萊徹，不清會壓生存；步槍連射與6道雷射鎖單體，8發飛彈可攔截。",
+        "頭部雷射穿掩體打全體，靠特殊阻止停下：水冷阻止圈2圈，另一版是依序圈，任一失敗近乎滅隊，失敗還會遮住一名妮姬視野。",
+        "避免帶風壓代碼（燃燒剋風壓）。"],
+    en:["Its head blocks the core at the start and auto-aim will not target the head; break the head manually to expose the core.",
+        "It summons Raptures all fight, so clear them for survivability; rifle fire and 6 lasers focus one Nikke, and its 8 missiles can be intercepted.",
+        "The cover-piercing team laser is stopped only by special interruption: 2 Water circles, or a sequential-circle version; failing either nearly wipes the team and blocks one Nikke's vision.",
+        "Avoid Wind-code Nikkes (Fire beats Wind)."]},
+  "克拉肯":{element:"鐵甲", weak:"風壓", avoid:"電擊",
+    src:"https://nikke.gg/anomaly-interception-kraken/",
+    zh:["前腳揮擊全體大傷、最危險，前腳（觸手）出現先打掉可取消；後腳雷射鎖單體，電擊妮姬會被秒殺。",
+        "旋風護盾：護盾期間只有風壓代碼能造成傷害，風壓阻止圈3圈（頭上＋左右近水面）必須打掉，失敗近乎滅隊。",
+        "潛水特殊阻止依序7圈，漏一圈就有一名妮姬被秒；殼掉下來後核心全程露出、可鎖定。",
+        "烏賊飛彈／噴水／單體雷射傷害較低；避免帶電擊代碼（鐵甲剋電擊）。"],
+    en:["The front-leg sweep is its most dangerous team-wide hit; destroy the front tentacles to cancel it. Back-leg lasers focus one Nikke and can one-shot Electric-code Nikkes.",
+        "Whirlwind barrier: only Wind-code Nikkes can deal damage, and the 3 Wind circles (above its head and near the water on both sides) must be cleared.",
+        "Diving special interruption is 7 sequential circles; missing one one-shots a Nikke. After the shell drops, the core stays exposed and lockable.",
+        "Squid missiles, water spray and the single laser hurt less; avoid Electric-code Nikkes (Iron beats Electric)."]}
+};
+var ANOMALY_BOSS_ALIAS = {"茵迪維利亞":"茵狄維利亞","因迪維利亞":"茵狄維利亞",
+  "收割者":"死神"};
+function bossCodePill(labelZh, labelEn, code, cls){
+  return '<span class="boss-code'+(cls ? " "+cls : "")+'">' +
+    esc(L(labelZh, labelEn)) + pIconImg(CODE_ICONS[code]) +
+    esc(L(code, tr(code))) + '</span>';
+}
+function bossInfoHtml(info){
+  var notes = L(info.zh, info.en);
+  return '<details class="boss-info"><summary>' +
+    esc(L("攻擊說明", "Boss attacks")) + '</summary>' +
+    '<div class="boss-info-body"><ul>' +
+    notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join("") +
+    '</ul>' +
+    (info.src ? '<p class="boss-src">' +
+      esc(L("資料：", "Source: ")) +
+      '<a href="' + esc(info.src) + '" target="_blank" rel="noopener">' +
+      esc(L("nikke.gg 異常個體攔截戰攻略", "nikke.gg Anomaly Interception guide")) +
+      '</a></p>' : "") +
+    '</div></details>';
+}
+function codedTeamHtml(team, code, titleHtml, bossInfo){
   return '<div class="team-coded" style="--code-bar:'+
     (CODE_BAR_COLORS[code] || "#f5c400")+'">' +
-    '<h3 class="team-coded-title">' + titleHtml + '</h3>' +
+    '<h3 class="team-coded-title">' + titleHtml +
+    (bossInfo ? '<span class="boss-codes">' +
+      bossCodePill("Boss屬性", "Boss ", bossInfo.element) +
+      bossCodePill("弱點", "Weak ", bossInfo.weak, "weak") +
+      '</span>' : "") +
+    '</h3>' +
+    (bossInfo ? bossInfoHtml(bossInfo) : "") +
     teamCardHtml(team, false, {hideTitle:true, coded:true}) + '</div>';
+}
+/* 主線代碼 Boss：組名代碼＝弱點代碼，Boss 屬性是被弱點剋的代碼，
+   避開代碼是 Boss 屬性剋的代碼（CODE_BEATS 箭頭方向＝剋制） */
+function mainlineBossInfo(weak){
+  var element = CODE_BEATS[weak], avoid = CODE_BEATS[element];
+  return {element:element, weak:weak, avoid:avoid,
+    zh:["這組以" + weak + "弱點組隊：Boss屬性" + element + "，" + weak +
+          "妮姬有優越代碼增傷，屬性阻止圈也只有" + weak + "代碼能打掉，隊伍至少留一隻。",
+        "紅圈阻止部位優先集火，打不掉通常接全體大招；核心與可破壞部位先打，部位破壞後招式會少一截。",
+        "避免" + avoid + "代碼硬吃攻擊（" + element + "剋" + avoid +
+          "，受傷更高）；穿掩體的雷射／頭槌靠護盾與治療，不要只躲掩體。",
+        "可攔截投射物（飛彈、水晶、針彈）手動點掉；實際招式依該章 Boss 不同，進關先看 Boss 屬性圖標確認弱點。"],
+    en:["Built for a " + tr(weak) + "-weak boss: the boss is " + tr(element) +
+          " code, so " + tr(weak) + " Nikkes get superior-code damage and only they can clear elemental interruption circles; keep at least one.",
+        "Focus red interruption parts first; failing them usually triggers a team-wide attack. Break the core and destructible parts to remove attacks.",
+        "Avoid tanking hits with " + tr(avoid) + "-code Nikkes (" + tr(element) +
+          " beats " + tr(avoid) + "); cover-piercing lasers/headbutts need shields and healing, not just cover.",
+        "Manually intercept projectiles (missiles, crystals, needles); exact attacks vary by chapter boss, so check the boss code icon on entry."]};
 }
 /* 異攔五隻依克制代碼上色（帶哪個代碼的隊伍就用那個顏色）：
    鏡像容器電擊、茵狄維利亞燃燒、過激派鐵甲、死神水冷、克拉肯風壓 */
@@ -5210,8 +5349,10 @@ function anomalyCardsHtml(groups){
     if(!info) return teamCardHtml(t);
     var title = String(t.purpose || "")
       .replace(/異常個體攔截戰|異常攔截戰|異攔/g, "").trim() || info.boss;
-    /* 標題只寫 Boss 名稱（「異攔」不顯示），代碼靠豎條與邊框顏色區分 */
-    return codedTeamHtml(t, info.code, esc(title));
+    /* 標題只寫 Boss 名稱（「異攔」不顯示），旁邊加 Boss屬性／弱點
+       代碼 icon 與可展開攻擊說明，豎條與邊框照弱點代碼上色 */
+    var bossInfo = ANOMALY_BOSS_INFO[ANOMALY_BOSS_ALIAS[info.boss] || info.boss];
+    return codedTeamHtml(t, info.code, esc(title), bossInfo);
   }).join("");
 }
 /* 主線 BOSS 五組標題只寫代碼（主線燃燒→燃燒），外標題照代碼上色 */
@@ -5225,7 +5366,7 @@ function bossCardsHtml(groups){
   return groups.map(function(t){
     var code = bossCodeOf(t.purpose);
     if(!code) return teamCardHtml(t);
-    return codedTeamHtml(t, code, esc(L(code, tr(code))));
+    return codedTeamHtml(t, code, esc(L(code, tr(code))), mainlineBossInfo(code));
   }).join("");
 }
 function renderTeams(){
