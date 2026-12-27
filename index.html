@@ -1357,7 +1357,7 @@ button.team-member.empty-add:hover .tm-empty-plus,button.team-member.empty-add:f
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2026.12.27-33</div>
+<div class="version-badge" aria-label="網站版本">v2026.12.27-34</div>
 
 <div class="info-modal" id="bossModal" hidden>
   <div class="boss-pop" role="dialog" aria-modal="true" aria-labelledby="bossModalName" id="bossModalCard"></div>
@@ -5308,9 +5308,10 @@ function specialArenaNo(purpose){
   return i >= 0 ? i + 1 : parseInt(m[1], 10);
 }
 function specialArenaHtml(teams, hideTitle){
-  var total = 0, hasPower = false, missing = [];
+  /* 未取得提醒不彙總在合併區塊頂部（會看起來像第一隊的問題），
+     由每隊自己的 teamCardHtml 在該隊標題下顯示 */
+  var total = 0, hasPower = false;
   teams.forEach(function(team){
-    missing = missing.concat(notOwnedChars(teamNames(team)));
     teamNames(team).forEach(function(n){
       var ch = n && state.byName[n];
       if(ch && ch.mine.power!=null){ total += ch.mine.power; hasPower = true; }
@@ -5323,7 +5324,6 @@ function specialArenaHtml(teams, hideTitle){
     (hasPower ? '<span class="team-cp">' +
       L(teams.length+"隊總戰力","Total CP ("+teams.length+" teams)") +
       '<b>' + fmtPower(total) + '</b></span>' : "") +
-    notOwnedWarnHtml(missing) +
     '</div>' +
     teams.map(function(t){ return teamCardHtml(t, true); }).join("") +
     '</article>';
@@ -5362,9 +5362,10 @@ function arenaCardsHtml(groups){
 /* 單人突襲選中代碼的五隊合併成一區塊（仿特殊競技場）：外框一張卡，
    標題是代碼（帶圖標）＋五隊總戰力，裡面每隊一段，編輯／儲存分開 */
 function soloCodeBlockHtml(code, teams){
-  var total = 0, hasPower = false, missing = [];
+  /* 未取得提醒不彙總在整梯頂部（會看起來像第一隊的問題），
+     由每隊自己的 teamCardHtml 在該隊標題下顯示 */
+  var total = 0, hasPower = false;
   teams.forEach(function(team){
-    missing = missing.concat(notOwnedChars(teamNames(team)));
     teamNames(team).forEach(function(n){
       var ch = n && state.byName[n];
       if(ch && ch.mine.power!=null){ total += ch.mine.power; hasPower = true; }
@@ -5378,7 +5379,6 @@ function soloCodeBlockHtml(code, teams){
     (hasPower ? '<span class="team-cp">' +
       L(teams.length+"隊總戰力","Total CP ("+teams.length+" teams)") +
       '<b>' + fmtPower(total) + '</b></span>' : "") +
-    notOwnedWarnHtml(missing) +
     '</div>' +
     teams.map(function(t){ return teamCardHtml(t, true); }).join("") +
     '</article>';
