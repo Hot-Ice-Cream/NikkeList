@@ -1365,7 +1365,7 @@ button.team-member.empty-add:hover .tm-empty-plus,button.team-member.empty-add:f
   </div>
   <main class="grid" id="grid" aria-live="polite"></main>
   <footer id="footerText">
-    圖鑑推薦來自 LimoBot（經「冰淇淋妮姬列表」角色清單分頁同步），練度與戰力來自同一張表的角色一覽／詞條分頁；開啟頁面時先顯示本地快取（沒有快取時練度空白），背景抓取最新資料後更新並存回快取。
+    圖鑑推薦來自 LimoBot（經「冰淇淋妮姬列表」角色清單分頁同步），練度與戰力來自同一張表的角色一覽／詞條分頁；開啟頁面時先顯示載入中，抓到最新資料後才顯示練度與陣容，並存回本地快取；抓取失敗才顯示快取備援並標示為舊資料（沒有快取時練度空白）。
     技能說明以技能等級 10 為準，來源 ArenaDoro 中文圖鑑（與遊戲內說明一致）；武器數值與爆裂冷卻來自國際版 Fandom 技能表（與 BlaBlaLink 原生表核對）。角色卡片圖片（含目前穿著的造型圖）來自<a href="https://nikke-goddess-of-victory-international.fandom.com/wiki/Home" target="_blank" rel="noopener">國際版 Fandom 圖鑑</a>，點詳情角色圖後下半 UI 下滑退場、立繪框在版面內展開顯示全身／動態立繪，來自 Shifty Pad（BlaBlaLink）遊戲資源（載入失敗時以 Fandom 全身圖備援），立繪框下方可切換造型預覽、點立繪播放互動動畫（雙型態角色點一下播變身動畫切換型態、再點一下切回）、左上箭頭返回詳情；部隊 logo 為遊戲 Squad Info 圖，經<a href="https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/" target="_blank" rel="noopener">Reddit 整理相簿</a>裁切去背；聯動部隊暫無圖、維持純文字。詳情頁上方分類標籤皆可點選看說明，部隊介紹文為官方繁中（BlaBlaLink 原生表）。
   </footer>
  </div>
@@ -1379,7 +1379,7 @@ button.team-member.empty-add:hover .tm-empty-plus,button.team-member.empty-add:f
 </div>
 
 
-<div class="version-badge" aria-label="網站版本">v2027.01.01-1</div>
+<div class="version-badge" aria-label="網站版本">v2027.01.01-2</div>
 
 <div class="info-modal" id="bossModal" hidden>
   <div class="boss-pop" role="dialog" aria-modal="true" aria-labelledby="bossModalName" id="bossModalCard"></div>
@@ -2033,8 +2033,10 @@ var infoKind = null;      /* 說明彈窗目前種類，切語言時重繪 */
 var lbCurrent = null;     /* 全身模式目前 {ch, opt}，切語言時更新標題列 */
 var lbStatusPair = ["", ""]; /* 全身模式狀態文字 [中, 英] */
 var syncState = { kind: "", zh: "正在抓最新資料…", en: "Fetching latest data…" };
+var dataLoading = true; /* 開頁初始載入中：抓到新資料（或失敗備援）前不秀舊練度 */
+var pendingRoute = null; /* 載入完成前深連結的角色詳情，等資料到再開 */
 var FOOTER_ZH = null;
-var FOOTER_EN = "Tier recommendations come from LimoBot (synced via the \u201CIce Cream Nikke List\u201D catalog tab); investment and CP come from the Roster (角色一覽) and Lines tabs of the same sheet. On open the page first shows the local cache (investment stays blank when there is no cache), then fetches the latest data in the background, updates, and saves it back to the cache. " +
+var FOOTER_EN = "Tier recommendations come from LimoBot (synced via the \u201CIce Cream Nikke List\u201D catalog tab); investment and CP come from the Roster (角色一覽) and Lines tabs of the same sheet. On open the page shows a loading state and only displays investment and teams once the latest data is fetched, saving it back to the local cache; if fetching fails it falls back to the cache, clearly labeled as old data (investment stays blank when there is no cache). " +
   "Skill descriptions are at skill level 10, from the ArenaDoro Chinese guide (matching in-game text; kept in Chinese in English mode); weapon stats and Burst cooldowns come from the international Fandom skill tables (cross-checked with BlaBlaLink). Character card images (including the currently worn costume) come from the <a href=\"https://nikke-goddess-of-victory-international.fandom.com/wiki/Home\" target=\"_blank\" rel=\"noopener\">international Fandom wiki</a>. Tapping the portrait on the detail page slides the lower UI away and expands the full-body / animated standee in place, using Shifty Pad (BlaBlaLink) game assets (Fandom full-body art as fallback); below the standee you can switch costume previews, tap the standee to play its interaction animation (dual-form characters transform on tap and switch back on the next tap), and use the top-left arrow to return. Squad logos are in-game Squad Info art, cropped and de-backgrounded from a <a href=\"https://www.reddit.com/r/NIKKEGoddessofVictory/comments/1w6twzq/nikke_squad_logos/\" target=\"_blank\" rel=\"noopener\">Reddit album</a>; collab squads have no logo yet and stay text-only. The category tags at the top of the detail page are tappable for explanations; squad descriptions are the official Traditional Chinese text (BlaBlaLink), translated here in English mode.";
 function costumeOptName(o){
   if(o.fav) return L("珍藏品桌布", "Favorite Item Wallpaper");
@@ -2106,7 +2108,7 @@ function setLang(lang, push){
   if(push) history.pushState(null, "", h || location.pathname + location.search);
   else history.replaceState(null, "", h || location.pathname + location.search);
   applyStaticLang();
-  if(state.chars.length){
+  if(state.chars.length || dataLoading){
     renderStats(); renderTierChips(); renderSelects(); renderGrid();
   }
   renderTeams();
@@ -2533,6 +2535,13 @@ function makerOptions(){
   return out;
 }
 function renderStats(){
+  if(dataLoading){
+    document.getElementById("stats").innerHTML =
+      '<div class="stat"><b>—</b><span>'+L("圖鑑角色","Catalog")+'</span></div>' +
+      '<div class="stat"><b>—</b><span>'+L("已取得","Owned")+'</span></div>' +
+      '<div class="stat"><b>—</b><span>'+L("未取得","Not owned")+'</span></div>';
+    return;
+  }
   var owned = state.chars.filter(function(c){return c.mine.owned;}).length;
   var powers = state.chars.map(function(c){return c.mine.power;})
     .filter(function(p){return p!=null;});
@@ -2557,7 +2566,8 @@ function tierChipsHtml(tiers){
   return html;
 }
 function renderTierChips(){
-  document.getElementById("tierChips").innerHTML = tierChipsHtml(state.tiers);
+  document.getElementById("tierChips").innerHTML =
+    dataLoading ? "" : tierChipsHtml(state.tiers);
 }
 /* 篩選下拉列 HTML（圖鑑與選角彈窗共用）：filters 是該處自己的篩選物件，
    部隊選項跟著該處的企業篩選；includeOwned 只有圖鑑有取得狀態 */
@@ -2600,6 +2610,7 @@ function filterSelectsHtml(filters, includeOwned){
   }).join("");
 }
 function renderSelects(){
+  if(dataLoading){ document.getElementById("selects").innerHTML = ""; return; }
   var html = filterSelectsHtml(state.filters, true);
   var dirLabel = state.sortDir==="desc"
     ? L("目前為降序，點按切換為升序","Descending; tap for ascending")
@@ -2767,6 +2778,17 @@ function syncViewToggle(){
     });
 }
 function renderGrid(animate){
+  if(dataLoading){
+    document.getElementById("resultLine").textContent =
+      L("正在抓最新資料…","Fetching latest data…");
+    var lg = document.getElementById("grid");
+    syncViewToggle();
+    lg.className = state.view==="list" ? "listwrap" : "grid";
+    lg.innerHTML = '<div class="empty">'+L(
+      "載入中…抓到最新資料後才顯示練度。",
+      "Loading… investment will show once the latest data arrives.")+'</div>';
+    return;
+  }
   var list = filtered();
   var active = state.q || state.tiers.length ||
     Object.keys(state.filters).some(function(k){return state.filters[k]!=="全部";});
@@ -2775,6 +2797,7 @@ function renderGrid(animate){
     !state.chars.some(function(c){ return c.mine.power!=null; });
   document.getElementById("resultLine").innerHTML =
     L("顯示 "+list.length+" 名", "Showing "+list.length) +
+    (showingCache ? L("（備援快取，可能是舊資料）"," (fallback cache, may be outdated)") : "") +
     (noPowerData ? L("（試算表「角色一覽」戰力欄尚無資料，填入後會自動顯示並排序）",
       " (no CP data in the sheet's Roster (角色一覽) tab yet; it will show and sort once filled in)") : "") +
     (active ? ' <button type="button" id="clearFilters">'+L("清除篩選","Clear filters")+'</button>' : "");
@@ -4866,16 +4889,26 @@ function applyData(data){
     state.current = state.byName[state.current.name];
     renderDetail();
   }
+  if(pendingRoute){
+    var pr = pendingRoute; pendingRoute = null;
+    if(parseRoute(location.hash).char === pr.char && state.byName[pr.char]){
+      openDetail(pr.char);
+      if(pr.stand && state.current)
+        openLightbox(state.current, {fromHistory:true});
+    }
+  }
 }
-/* 本地快取：上次成功讀到的試算表資料存 localStorage，開啟先顯示快取、
-   背景抓最新更新並存回；無快取時顯示內建空成績（FALLBACK）。
-   快取只是加速顯示，資料來源仍是試算表，被清掉也只是回到空成績。
+/* 本地快取：上次成功讀到的試算表資料存 localStorage，只當抓取失敗時
+   的備援；開頁先顯示載入中，抓到最新資料才顯示並存回快取，
+   失敗才秀快取並標示舊資料，無快取時顯示內建空成績（FALLBACK）。
+   資料來源仍是試算表，快取被清掉也只是失敗時回到空成績。
    V2 起練度改讀合併後的「角色一覽」：舊 V1 快取是已取得／未取得
    舊分頁格式，換 key 並清掉舊 key 讓它直接失效，不顯示舊計數；
    isValidSheetData 也只認 roster 格式，舊格式就算被塞進來也不收。 */
 var SHEET_CACHE_KEY = "nikkeSheetCacheV2";
 try{ localStorage.removeItem("nikkeSheetCacheV1"); }catch(e){}
 var showingCache = false, hasSheetData = false, lastTeamRows = null;
+var teamsFromCache = false; /* 陣容單獨讀失敗、改秀快取陣容時標示 */
 function isValidSheetData(data){
   try{
     if(!data || !Array.isArray(data.catalog) || !Array.isArray(data.roster) ||
@@ -4902,20 +4935,27 @@ function saveSheetCache(data, teamRows){
       {sheetId:SHEET_ID, savedAt:Date.now(), data:data, teams:teamRows || null}));
   }catch(e){}
 }
-function applyCachedOrEmpty(){
-  var saved = readSheetCache();
-  if(saved){
-    lastTeamRows = saved.teams || null;
-    state.teams = parseTeams(saved.teams);
-    showingCache = true; hasSheetData = true;
-    applyData(saved.data);
-  }else{
-    applyData(FALLBACK);
-  }
+function cacheTimeLabel(savedAt){
+  if(!savedAt) return "";
+  var d = new Date(savedAt);
+  if(isNaN(d.getTime())) return "";
+  var p2 = function(n){ return ("0"+n).slice(-2); };
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+p2(d.getHours())+":"+p2(d.getMinutes());
+}
+/* 開頁初始狀態：空／載入中，不先秀本地快取的舊練度與舊陣容；
+   快取只在 loadLive 抓取失敗時當備援顯示。 */
+function applyInitialLoading(){
+  dataLoading = true; showingCache = false; teamsFromCache = false;
+  hasSheetData = false; lastTeamRows = null;
+  state.chars = []; state.byName = {}; state.teams = null;
+  renderStats(); renderTierChips(); renderSelects(); renderGrid();
+  renderTeams();
 }
 function loadLive(){
-  if(showingCache)
-    setSync("", "顯示本地快取，正在抓最新資料…", "Showing local cache, fetching latest data…");
+  if(dataLoading)
+    setSync("", "正在抓最新資料…", "Fetching latest data…");
+  else if(showingCache || teamsFromCache)
+    setSync("", "顯示備援快取，正在重新抓取…", "Showing fallback cache, refetching…");
   else
     setSync("", "正在抓最新資料…", "Fetching latest data…");
   return Promise.all([
@@ -4925,23 +4965,64 @@ function loadLive(){
   ]).then(function(parts){
     var data = {catalog:parts[0], roster:parts[1], lines:parts[2]};
     if(!isValidSheetData(data)) throw new Error("資料格式不符");
-    if(parts[3]){ state.teams = parseTeams(parts[3]); lastTeamRows = parts[3]; }
+    var teamsStale = false;
+    if(parts[3]){
+      state.teams = parseTeams(parts[3]); lastTeamRows = parts[3];
+      teamsFromCache = false;
+    }else if(state.teams == null){
+      /* 陣容單獨讀失敗：有快取陣容就備援顯示並標示，沒有就維持未讀到 */
+      var saved = readSheetCache();
+      if(saved && saved.teams){
+        lastTeamRows = saved.teams;
+        state.teams = parseTeams(saved.teams);
+        teamsFromCache = !!state.teams;
+      }
+      teamsStale = true;
+    }else{
+      /* 重新抓取時陣容讀失敗：維持目前陣容並標示未更新 */
+      teamsStale = true;
+    }
+    dataLoading = false; showingCache = false; hasSheetData = true;
     applyData(data);
-    showingCache = false; hasSheetData = true;
     saveSheetCache(data, lastTeamRows);
     var now = new Date();
     var hh = ("0"+now.getHours()).slice(-2), mm = ("0"+now.getMinutes()).slice(-2);
-    setSync("live", "已同步試算表最新資料 "+hh+":"+mm, "Synced with sheet "+hh+":"+mm);
-  }).catch(function(){
-    if(showingCache)
-      setSync("snap", "即時抓取未成功，顯示本地快取", "Live fetch failed; showing local cache");
-    else if(hasSheetData)
-      setSync("snap", "即時抓取未成功，維持目前資料", "Live fetch failed; keeping current data");
+    if(teamsStale)
+      setSync("snap", "已同步最新練度 "+hh+":"+mm+"，陣容讀取未成功",
+        "Synced latest investment "+hh+":"+mm+"; teams failed to load");
     else
+      setSync("live", "已同步試算表最新資料 "+hh+":"+mm, "Synced with sheet "+hh+":"+mm);
+  }).catch(function(){
+    var wasLoading = dataLoading;
+    dataLoading = false;
+    if(hasSheetData && !wasLoading){
+      /* 重新抓取失敗：維持目前畫面資料，不退回更舊的快取 */
+      setSync("snap", showingCache
+        ? "即時抓取未成功，維持備援快取（可能是舊資料）"
+        : "即時抓取未成功，維持目前資料",
+        showingCache
+          ? "Live fetch failed; keeping fallback cache (may be outdated)"
+          : "Live fetch failed; keeping current data");
+      return;
+    }
+    var saved = readSheetCache();
+    if(saved){
+      lastTeamRows = saved.teams || null;
+      state.teams = parseTeams(saved.teams);
+      teamsFromCache = !!state.teams;
+      showingCache = true; hasSheetData = true;
+      applyData(saved.data);
+      var t = cacheTimeLabel(saved.savedAt);
+      setSync("snap",
+        "即時抓取未成功，顯示備援快取"+(t ? "（上次成功 "+t+"）" : "")+"，可能是舊資料",
+        "Live fetch failed; showing fallback cache"+(t ? " (last synced "+t+")" : "")+", may be outdated");
+    }else{
+      showingCache = false; teamsFromCache = false;
+      applyData(FALLBACK);
       setSync("snap", "即時抓取未成功，練度維持空白", "Live fetch failed; investment stays blank");
+    }
   });
 }
-
 /* 圖片載入完成後淡入；失敗時改用字首圖 */
 document.addEventListener("load", function(e){
   var t = e.target;
@@ -5795,8 +5876,12 @@ function renderTeams(){
   }
   if(state.teams == null){
     body.innerHTML = '<p class="team-empty">'+L(
-      "正在讀取試算表「陣容」分頁…若一直沒出現，按上方「重新抓取」再試一次。",
-      "Loading the sheet's 陣容 tab… if it never appears, tap Refresh above.")+'</p>';
+      dataLoading
+        ? "正在讀取試算表「陣容」分頁…抓到後才顯示陣容。"
+        : "「陣容」分頁讀取未成功，按上方「重新抓取」再試一次。",
+      dataLoading
+        ? "Loading the sheet's 陣容 tab… teams will show once it arrives."
+        : "Could not load the 陣容 tab; tap Refresh above to try again.")+'</p>';
     return;
   }
   ensureSoloTeams();
@@ -5804,6 +5889,11 @@ function renderTeams(){
   var groups = state.teams.filter(function(t){ return teamCatOf(t.purpose)===cat.key; });
   body.innerHTML = '<h2 class="team-cat">'+esc(L(cat.zh,cat.en))+
     '<span class="n">'+groups.length+'</span></h2>' +
+    ((showingCache || teamsFromCache)
+      ? '<p class="team-msg err" aria-live="polite">'+esc(L(
+          "陣容為備援快取，可能是舊資料；按上方「重新抓取」更新。",
+          "Teams are from the fallback cache and may be outdated; tap Refresh above to update."))+'</p>'
+      : "") +
     teamAddHtml(cat) +
     (state.teamPageMsg
       ? '<p class="team-msg team-page-msg '+state.teamPageMsg.kind+'" aria-live="polite">'+
@@ -6837,14 +6927,10 @@ document.getElementById("resultLine").addEventListener("click", function(e){
 document.getElementById("refreshBtn").addEventListener("click", loadLive);
 
 applyStaticLang();
-applyCachedOrEmpty();
+applyInitialLoading();
 setPage(state.page, false);
 var initRoute = parseRoute(location.hash);
-if(initRoute.char){
-  openDetail(initRoute.char);
-  if(initRoute.stand && state.current)
-    openLightbox(state.current, {fromHistory:true});
-}
+if(initRoute.char) pendingRoute = initRoute; /* 資料抓到（或備援）後才開詳情 */
 loadLive();
 </script>
 </body>
